@@ -1,1 +1,1 @@
-export * from '../live2d-api@widget-2.9.44/widget.mjs';
+export * from '../live2d-api@widget-2.10.0/widget.mjs';
