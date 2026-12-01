@@ -1,4 +1,4 @@
-import { desktopPixelBudget, maxPaintBuffer, paintResolution, targetPixelRatio } from './paint-buffer';
+import { desktopPixelBudget, maxPaintBuffer, paintResolution, targetPixelRatio } from './paint-buffer.ts';
 
 const settleMs = 160;
 const minBuffer = 256;
@@ -23,13 +23,14 @@ export function sizeLegacyCanvas(canvas: HTMLCanvasElement) {
     // Hidden while a Cubism 3+ model owns the stage. Both backends project onto a square.
     if (!canvas.isConnected || canvas.style.visibility === 'hidden' || canvas.width !== canvas.height) return;
     const rect = canvas.getBoundingClientRect();
-    const width = rect.width;
-    if (!width) return;
-    const dpr = targetPixelRatio(canvas, width, width, coarse);
+    if (!rect.width || !rect.height) return;
+    // In the left widget, object-fit: cover crops the square bitmap horizontally.
+    const side = Math.max(rect.width, rect.height);
+    const dpr = targetPixelRatio(canvas, side, side, coarse);
     // Desktops get the same visible-pixel budget as Cubism 3+; phones keep their own pixel ratio.
     const scale = coarse ? dpr : paintResolution(rect, { width: innerWidth, height: innerHeight }, dpr,
       { maxResolution: 3, pixelBudget: desktopPixelBudget, maxSide: maxBuffer });
-    const target = Math.round(Math.min(maxBuffer, Math.max(minSide, width * scale)));
+    const target = Math.round(Math.min(maxBuffer, Math.max(minSide, side * scale)));
     if (Math.abs(target - canvas.width) > 16) canvas.width = canvas.height = target;
   };
   const schedule = () => {
