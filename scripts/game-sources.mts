@@ -65,6 +65,22 @@ export async function json(url: string) {
     }
   }
 }
+export async function readPinnedFile(file: URL, url: string, blob: string) {
+  const matches = (bytes: Buffer) => createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') === blob;
+  const cached = await readFile(file).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  });
+  if (cached && matches(cached)) return cached;
+  const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
+  if (!response.ok) throw Error(response.status + ' ' + url);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!matches(bytes)) throw Error('Content does not match its pinned Git blob: ' + url);
+  await mkdir(new URL('.', file), { recursive: true });
+  await writeFile(file, bytes);
+  return bytes;
+}
+
 const runGit = promisify(execFile);
 export async function tree(repo: string, sha: string) {
   const url = 'https://api.github.com/repos/' + repo + '/git/trees/' + sha + '?recursive=1';

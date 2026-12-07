@@ -1,9 +1,8 @@
 import { posix } from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { bandDreamManifest } from '../src/library/band-dream-export.ts';
 import type { GalleryEntry, GameCue, ModelCatalog } from '../src/library/catalog.ts';
-import { json, pool, raw, tree } from './game-sources.mts';
+import { json, pool, raw, readPinnedFile, tree } from './game-sources.mts';
 
 const repo = 'AstraVeil0207/bangdream-live2d';
 const revision = '1752a8809a95b4f3261502bb7e5e687d3b5bb288';
@@ -13,18 +12,7 @@ const manifestDirectory = new URL('../catalog/games/band-dream-manifests/', impo
 
 async function readControl(bundle: string, path: string, oid: string) {
   const file = new URL(encodeURIComponent(bundle) + '.json', manifestDirectory);
-  const verified = (bytes: Buffer) => createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') === oid;
-  let bytes = await readFile(file).catch(error => {
-    if (error.code !== 'ENOENT') throw error;
-    return undefined;
-  });
-  if (!bytes || !verified(bytes)) {
-    const response = await fetch(base + path, { signal: AbortSignal.timeout(45000) });
-    if (!response.ok) throw Error(response.status + ' ' + response.url);
-    bytes = Buffer.from(await response.arrayBuffer());
-    if (!verified(bytes)) throw Error('Build data does not match its pinned Git blob: ' + bundle);
-    await writeFile(file, bytes);
-  }
+  const bytes = await readPinnedFile(file, base + path, oid);
   return JSON.parse(bytes.toString('utf8'));
 }
 
@@ -35,7 +23,6 @@ export async function extendBandCatalog(
   catalog: ModelCatalog,
   characterIds: Characters,
 ) {
-  await mkdir(manifestDirectory, { recursive: true });
   const [files, costumes, story] = await Promise.all([
     tree(repo, revision),
     json(base + 'data/costumes.all.5.json') as Promise<Record<string, Costume>>,

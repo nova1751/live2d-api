@@ -1,12 +1,8 @@
 import { posix } from 'node:path';
 import type { ModelCatalog, GameCue } from '../src/library/catalog.ts';
-import { json, pool, raw, tree } from './game-sources.mts';
+import { json, pool, raw, readPinnedFile, tree } from './game-sources.mts';
 
 const voiceRepo = 'Fernando2603/AzurLane';
-// Serve recordings rejected by the upstream CDN from the catalog's own snapshot.
-const archivedVoices = new Map([
-  ['09d610c91ed2e0d64f747cf06c6e88207ffc2bfe', './voices/azur/voiceline/702130/mail.ogg'],
-]);
 const archives = {
   eikanya: {
     repository: 'Eikanya/Live2d-model', revision: '7e446cbd95ec352cdb0f73c079e4d075d7d528ac',
@@ -138,7 +134,12 @@ export async function extendAzurCatalog(catalog: ModelCatalog, keys: Record<stri
       const enEntry = enWords[voiceSkin]?.[key];
       const en = enEntry?.link?.endsWith('/audio/' + asset) ? line(enEntry.line) : undefined;
       const blob = audio.get(asset);
-      const sound = blob && (archivedVoices.get(blob) ?? voiceBase + 'audio/' + asset);
+      let sound = blob && voiceBase + 'audio/' + asset;
+      if (source === 'ww-rm' && blob && sound) {
+        const local = './voices/azur/' + asset;
+        await readPinnedFile(new URL('../catalog/games/' + local, import.meta.url), sound, blob);
+        sound = local;
+      }
       if (sound || zh || en) cues[group] = {
         sound,
         caption: zh && chinese(zh),

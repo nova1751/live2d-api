@@ -316,7 +316,9 @@ test('supplemental Azur Lane outfits use the original skin for only the inherite
     const inherited = new Set(['complete', 'mail', 'mission', 'mission_complete', 'wedding']);
     assert.equal(Object.keys(model.cues).length, 13);
     for (const [group, cue] of Object.entries(model.cues)) {
-      assert.ok(cue.sound.includes('/voiceline/' + (inherited.has(group) ? original : skin) + '/'));
+      assert.ok(cue.sound.startsWith('./voices/azur/voiceline/' + (inherited.has(group) ? original : skin) + '/'));
+      const audio = await readFile(new URL('../catalog/games/' + cue.sound, import.meta.url));
+      assert.equal(audio.toString('ascii', 0, 4), 'OggS');
       assert.ok(cue.caption && cue.captionEn);
     }
     const gestures = await read(model.gestures.replace(/^\.\//, '').replace(/\.json$/, ''));
