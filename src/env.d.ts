@@ -1,5 +1,6 @@
 interface LegacyOptions {
   expandedZoom?: number;
+  expandedMaxZoom?: number;
   locale?: import('./library/catalog').WidgetLocale;
   waifuPath: string;
   cdnPath?: string;

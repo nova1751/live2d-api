@@ -104,6 +104,8 @@
     "page": "https://wiki.biligame.com/blhx/雪风",
     "caption": "成，成熟的雪风大人早就习，习惯这些了！唔，唔……",
     "originalSha256": "f6943d2521475cb42c220d83dbc2c2ee6092bc5d7e5a2caa147be070c637ceb4",
-    "sha256": "12aee84abbfe86f09abddf8e07bdc32097c979c0067dfa767ac33e6fc647ac3d"
+    "sha256": "12aee84abbfe86f09abddf8e07bdc32097c979c0067dfa767ac33e6fc647ac3d",
+    "captionEn": "I-I'm the great Yukikaze! I'm all grown up and u-used to this by now! M-mmph…",
+    "captionEnSource": "Project translation of CN ship_skin_words[301162].touch2"
   }
 ]

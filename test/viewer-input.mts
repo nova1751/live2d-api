@@ -28,7 +28,7 @@ export async function checkViewerInput(browser, base) {
       const point = (x, id = 1) => ({ x, y, id });
       const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
 
-      for (const percent of [100, 200]) {
+      for (const percent of [100, 200, 600]) {
         if (percent === 200) {
           await page.getByRole('button', { name: '全屏', exact: true }).click();
           await page.waitForFunction(() => !!document.fullscreenElement);
@@ -63,11 +63,15 @@ export async function checkViewerInput(browser, base) {
           await touch('touchMove', point(x - 60));
           await touch('touchStart', point(x + 60, 2));
           await touch('touchMove', point(x - 90), point(x + 90, 2));
-          assert.equal(await zoom.inputValue(), '150');
+          // Chromium can deliver the two pointer moves in separate frames after CDP acknowledges the touch.
+          const zoomInput = await zoom.elementHandle();
+          await page.waitForFunction(input => input.value === '150', zoomInput);
           const beforePan = await left();
           const a = point(x - 72), b = point(x + 108, 2);
           await touch('touchMove', a, b);
-          assert.ok(Math.abs(await left() - beforePan - 18) <= 1, 'two fingers moving together pan the view');
+          await page.waitForFunction(({ input, before }) => input.value === '150' &&
+            Math.abs(document.querySelector('#waifu-expanded .waifu-hit').getBoundingClientRect().left - before - 18) <= 1,
+            { input: zoomInput, before: beforePan });
           assert.equal(await zoom.inputValue(), '150');
           const [lift, keep] = liftFirst ? [a, b] : [b, a];
           await touch('touchEnd', lift);

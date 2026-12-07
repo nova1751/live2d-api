@@ -39,6 +39,25 @@ test('each game catalog can be deployed independently using immutable model sour
   }
 });
 
+test('supplemental BanG Dream! controls load from the catalog snapshot and retain their upstream asset paths', async () => {
+  const catalog = await read('bang-dream');
+  const { parseModelCatalog } = await import('../src/library/catalog.ts');
+  const { bandDreamManifest } = await import('../src/library/band-dream-export.ts');
+  const base = new URL('https://cdn.jsdmirror.com/gh/nova1751/live2d-api@catalog-test/catalog/games/bang-dream.json');
+  const library = parseModelCatalog(catalog, base, 'bang-dream');
+  const outfits = Object.entries(catalog.models).filter(([, [model]]) => model.source === 'bestdori');
+  assert.equal(outfits.length, 716);
+  for (const [id, [model]] of outfits) {
+    const path = model.files['buildData.asset'];
+    const asset = library.resolve(id);
+    assert.equal(asset.files['buildData.asset'], new URL(path, base).href);
+    const file = new URL('../catalog/games/' + path, import.meta.url);
+    const manifest = bandDreamManifest(JSON.parse(await readFile(file, 'utf8')));
+    assert.ok(manifest.motions.idle?.length);
+    assert.match(new URL(manifest.model, asset.modelUrl).href, /AstraVeil0207\/bangdream-live2d@.+\.moc$/);
+  }
+});
+
 test('Sakiko’s additional outfits use complete, separate Our Notes asset packs', async () => {
   const catalog = await read('bang-dream');
   const { packs } = await read('our-notes/sources');
@@ -277,6 +296,34 @@ test('curated Cubism 2 galleries resolve their published IDs and have real portr
       assert.ok(entry.en && entry.outfitEn, id);
       assert.match(gallery.resolve(id).modelUrl, /(?:@[\w-]*-assets-[56]\/|\/[\da-f]{40}\/).+\.json$/);
     }
+  }
+});
+
+test('supplemental Azur Lane outfits use the original skin for only the inherited voice events', async () => {
+  const catalog = await read('azur-lane');
+  const outfits = Object.entries(catalog.models).filter(([, [model]]) => model.source === 'ww-rm');
+  assert.equal(outfits.length, 4);
+  const mail = catalog.models['ship/70213/moluotuofu_2'][0].cues.mail.sound;
+  assert.equal(mail, './voices/azur/voiceline/702130/mail.ogg');
+  const recording = await readFile(new URL('../catalog/games/' + mail, import.meta.url));
+  assert.equal(createHash('sha1').update('blob ' + recording.length + '\0').update(recording).digest('hex'),
+    '09d610c91ed2e0d64f747cf06c6e88207ffc2bfe');
+  for (const [id, [model]] of outfits) {
+    const skin = catalog.gallery[id].date;
+    const original = Number(id.split('/')[1]) * 10;
+    assert.equal(model.subjectFrame.length, 4);
+    assert.ok(model.hiddenDrawables.length > 0);
+    const inherited = new Set(['complete', 'mail', 'mission', 'mission_complete', 'wedding']);
+    assert.equal(Object.keys(model.cues).length, 13);
+    for (const [group, cue] of Object.entries(model.cues)) {
+      assert.ok(cue.sound.startsWith('./voices/azur/voiceline/' + (inherited.has(group) ? original : skin) + '/'));
+      const audio = await readFile(new URL('../catalog/games/' + cue.sound, import.meta.url));
+      assert.equal(audio.toString('ascii', 0, 4), 'OggS');
+      assert.ok(cue.caption && cue.captionEn);
+    }
+    const gestures = await read(model.gestures.replace(/^\.\//, '').replace(/\.json$/, ''));
+    assert.equal(gestures.skin, skin);
+    assert.ok(gestures.rules.length);
   }
 });
 

@@ -115,6 +115,16 @@ export async function checkNativeEvents(browser, base) {
     assert.equal(await page.evaluate(() => !!modelsUnderTest.getModel(0).voice), false);
     const tips = page.locator('#waifu-tips');
     const active = () => tips.evaluate(el => el.classList.contains('waifu-tips-active'));
+    const observeSubtitleAtEnd = () => page.evaluate(() => {
+      window.subtitleAtEnd = new Promise(resolve => {
+        function onEnd(event) {
+          if (event.detail.interrupted) return;
+          window.removeEventListener('live2d:dialogue-end', onEnd);
+          resolve(document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
+        }
+        window.addEventListener('live2d:dialogue-end', onEnd);
+      });
+    });
     const line = await page.evaluate(() => modelsUnderTest.getModel(0).modelSetting.json.motions.tap_head[0].text);
     await page.mouse.click(...head);
     await page.waitForFunction(() => !!modelsUnderTest.getModel(0).activeDialogue);
@@ -127,9 +137,9 @@ export async function checkNativeEvents(browser, base) {
     assert.equal(await tips.textContent(), line);
     assert.equal(await active(), true, 'the subtitle survives the old five-second timeout');
     assert.equal(audio.length, count, 'the click reuses the warmed recording');
+    await observeSubtitleAtEnd();
     await page.evaluate(() => window.testAudio.resume());
-    await page.waitForFunction(() => !modelsUnderTest.getModel(0).activeDialogue);
-    assert.equal(await active(), true, 'allow time to read after the recording');
+    assert.equal(await page.evaluate(() => window.subtitleAtEnd), true, 'allow time to read after the recording');
     await page.waitForFunction(() => !document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
 
     // A manual action also owns the next turn when a same-priority recording is still playing.
@@ -176,14 +186,14 @@ export async function checkNativeEvents(browser, base) {
     await load('ship/325_1');
     const [hx, hy] = await point('head');
     const stroke = page.waitForRequest('**/nanguo.mtn');
+    await observeSubtitleAtEnd();
     await page.mouse.move(hx, hy); await page.mouse.down(); await page.mouse.move(hx+22, hy, { steps: 4 }); await page.mouse.up();
     await stroke;
     await page.waitForFunction(() => !!modelsUnderTest.getModel(0).activeDialogue);
     const shipLine = await page.evaluate(() => modelsUnderTest.getModel(0).modelSetting.json.trigger
       .find(rule => rule.action[0] === 'nanguo').dialogue);
     assert.equal(await tips.textContent(), shipLine);
-    await page.waitForFunction(() => !modelsUnderTest.getModel(0).activeDialogue);
-    assert.equal(await active(), true, 'the motion-only subtitle lingers after its last frame');
+    assert.equal(await page.evaluate(() => window.subtitleAtEnd), true, 'the motion-only subtitle lingers after its last frame');
     assert.deepEqual(errors, []);
     console.log('Verified silent load, deliberate start and replay, sound-only playback and ship gestures.');
   } finally {
@@ -204,12 +214,13 @@ export async function checkPackedCues(browser, base) {
     clip.file = '../../../../../live2d-api@cdn-abcdef-assets-3/' + folder + 'motions/wedding.mtn';
     await page.route(base + 'packed-cues', route => route.fulfill({contentType:'text/html',body:'<!doctype html><button id="preview">Preview motion</button>'}));
     await page.route(base + 'packed-cues.json', route => route.fulfill({json:{
-      schemaVersion:1, sources:{widget:{baseUrl:root}},models:{'doll/test/1/normal':[{source:'widget',manifest:folder+'index.json',
+      schemaVersion:1, sources:{widget:{baseUrl:root}},models:{'doll/test/1/normal':[{source:'widget',manifest:folder+'index.json',files:{'index.json':'./control/verified.json'},
         cues:{'motions/wedding.mtn':{sound,caption:'Matched the original motion'}}}]}
     }}));
+    await page.route(base + 'control/verified.json', route => route.fulfill({json:source}));
     await page.route(base + 'gh/**', async route => {
       const path = new URL(route.request().url()).pathname.split('/').slice(4).join('/');
-      if (path === folder+'index.json') await route.fulfill({json:source});
+      if (path === folder+'index.json') await route.fulfill({status:403});
       else await route.fulfill({response:await page.request.get(base+path)});
     });
     await page.goto(base + 'packed-cues');

@@ -70,12 +70,12 @@ try {
   await fullscreen.click();
   await page.waitForFunction(() => !!document.fullscreenElement);
   assert.equal(await percent.inputValue(), '176');
-  await percent.fill('400');
+  await percent.fill('850');
   await percent.press('Enter');
-  assert.equal(await slider.inputValue(), '300');
+  assert.equal(await slider.getAttribute('aria-valuenow'), '600');
   await viewer.getByRole('button', { name: '退出全屏' }).click();
   await page.waitForFunction(() => !document.fullscreenElement);
-  assert.equal(await percent.inputValue(), '300');
+  assert.equal(await percent.inputValue(), '600');
   await viewer.getByRole('button', { name: '适应窗口' }).click();
   assert.equal(await percent.inputValue(), '100');
   assert.ok(Math.abs((await canvas.boundingBox()).width - fittedWidth) < 1);

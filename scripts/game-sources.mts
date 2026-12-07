@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const raw = 'https://raw.githubusercontent.com/';
@@ -63,15 +65,48 @@ export async function json(url: string) {
     }
   }
 }
+export async function readPinnedFile(file: URL, url: string, blob: string) {
+  const matches = (bytes: Buffer) => createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') === blob;
+  const cached = await readFile(file).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  });
+  if (cached && matches(cached)) return cached;
+  const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
+  if (!response.ok) throw Error(response.status + ' ' + url);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!matches(bytes)) throw Error('Content does not match its pinned Git blob: ' + url);
+  await mkdir(new URL('.', file), { recursive: true });
+  await writeFile(file, bytes);
+  return bytes;
+}
+
+const runGit = promisify(execFile);
 export async function tree(repo: string, sha: string) {
-  const result = await json(
-    'https://api.github.com/repos/' +
-      repo +
-      '/git/trees/' +
-      sha +
-      '?recursive=1',
-  );
-  if (result.truncated) throw Error('Incomplete Git tree ' + repo);
+  const url = 'https://api.github.com/repos/' + repo + '/git/trees/' + sha + '?recursive=1';
+  let result;
+  try {
+    result = await json(url);
+    if (result.truncated) throw Error('Incomplete Git tree ' + repo);
+  } catch {
+    // The recursive API can reject large trees. Git can enumerate the same immutable tree without its blobs.
+    const temporary = await mkdtemp(join(cache, 'tree-'));
+    try {
+      const git = (args: string[]) => runGit('git', ['-C', temporary, ...args], { maxBuffer: 64 * 1024 ** 2 });
+      await git(['init', '--bare', '--quiet']);
+      await git(['fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'https://github.com/' + repo + '.git', sha]);
+      const { stdout } = await git(['ls-tree', '-rz', sha]);
+      const tree = stdout.split('\0').filter(Boolean).map(row => {
+        const tab = row.indexOf('\t');
+        const [, type, sha] = row.slice(0, tab).split(' ');
+        return { type, sha, path: row.slice(tab + 1) };
+      });
+      result = { tree, truncated: false };
+      await writeFile(join(cache, createHash('sha256').update(url).digest('hex')), JSON.stringify(result));
+    } finally {
+      await rm(temporary, { force: true, recursive: true });
+    }
+  }
   return new Map<string, string>(
     result.tree.filter((x) => x.type === 'blob').map((x) => [x.path, x.sha]),
   );

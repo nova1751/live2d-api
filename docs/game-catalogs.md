@@ -2,18 +2,40 @@
 
 `catalog/library.json` 保留原少女前线目录。其他作品各有独立 JSON，打开对应图鉴时才下载。模型、贴图、动作和录音从目录指定的固定素材快照加载。
 
+## 2.10.0 公开资源复核
+
+按播放器实际可选的 ID 核对了 7 个系列的 4,259 个造型。逐份解析模型清单（含 BanG Dream! 的 `buildData.asset`），将模型、贴图、动作、互动录音与手势规则的实际路径对照固定提交的文件树。已启用的引用共 211,091 处，缺文件 0 处，找不到对应动作的静态互动映射 0 处。同一素材在多个造型中使用会重复计数。上游原先缺失或没有声明的互动另列如下。
+
+| 系列 | 可选造型 | 核对结果 |
+| --- | ---: | --- |
+| 少女前线 | 443 | 6,394 个录音索引路径都存在。369 个现代造型有 1,991 个原生触摸事件，具名动作全部匹配。13 个事件有录音但缺可核对的文字，40 个事件有文字但缺对应日语录音，分别涉及 11 个和 19 个不同的语音键。 |
+| 碧蓝航线 | 273 | 新增莫洛托夫、水星号、塞利米耶号、那不勒斯的 4 套装扮，共 420 个动作文件、274 条触摸和拖动规则。新增 52 组日语录音与中英台词，其中 32 组来自装扮，20 组按同一舰船的游戏继承规则匹配。现有 3,526 组已绑定语音的互动都有中英字幕。雪风换装 301162 的特殊触摸英文字幕采用项目对国服原文的翻译。 |
+| BanG Dream! | 3,500 | 原上游仓库返回 404。修复 709 套造型的来源，并更新旧目录中引用该仓库的修复文件。对照原提交，新来源保留了全部原有服装文件的 Git 对象。新增 7 套造型，另为 80 套已有造型补上游戏服装名。新造型保留各自的待机、动作和表情，第 350 期活动的七章剧情中没有能按这七套服装绑定的录音。 |
+| 崩坏学园 2 | 19 | 缺件记录仍有 69 个旧录音路径。按原文件名比对模型归档、搭档录音索引与其他公开导出，未获得能验证身份与动作的增补。 |
+| 机动战队 | 5 | 已启用的模型依赖共 96 个，国内与海外入口均可读取。保留已有配音及可确认的动作绑定。 |
+| 战舰少女 R | 3 | 全部 28 个动作与 18 条模型内台词都在。对照舰船 Wiki 的换装及台词，未取得与这些动作逐句匹配的日语录音。 |
+| 宝石研物语 | 16 | 已启用的 166 个依赖均可读取，15 套造型带动作录音。伊丽莎白 8 缺引导动作，两个归档中可找到的同名文件均属于伊丽莎白 2。 |
+
+少女前线另对照 Griffin Archive 的 394 个独立人形、服装及普通／战损组合，当前索引与此前核过的版本一致。复查了独立日配数据集和国服、日服、台服、美服公开声库，未发现缺失录音键的新匹配。韩服资源清单可读，本次抽查的音频包地址返回 403。[Griffin Archive 索引](https://github.com/steve1316/gfl-archive/blob/0d9188b8b98a51bd7c656916ed6b2f6bbdd32630/src/data/live2d-index.json) · [日配索引](https://huggingface.co/datasets/deepghs/girlsfrontline_voices_jp) · [各区服资源清单](https://github.com/gf-data-tools/gf-resource-downloader/releases/tag/ResData)
+
+碧蓝航线的四套新装按原始录音文件名、游戏内装扮与动作键核对。继承使用原装扮日配前会对照中、日、英三份台词表。国内入口逐项试读了这四套的清单和 52 组录音。上游镜像对个别音轨返回 403，52 段日语原声均已按上游 Git 对象校验，随图鉴快照按需提供，共 6,150,477 字节。人物使用同一模型的参考帧取景，逐一采样 420 个原动作后，19 个静态和动态遮挡网格按原透明度擦除下方像素，网页底色可从遮挡处透出。海水、室内陈设、船体和翅膀等原场景保留。[模型归档](https://github.com/ww-rm/azurlane_live2d/tree/47ed9e2aed0fcf3fbdcd66c8b5a75c5467e00e61/docs) · [日配文件](https://github.com/Fernando2603/AzurLane/tree/ba85e32a34c4f90d977c3443eb0d4018b3662b0a/audio/voiceline) · [游戏规则和台词表](https://github.com/AzurLaneTools/AzurLaneLuaScripts/tree/0bfaedf72a6ac8e4eea0d85aff6f43130e9d5da0)
+
+BanG Dream! 根据服装清单核对共享动作、表情和物理文件。国内镜像对一部分上游清单反复返回 403，716 份固定版本的控制文件已逐份核对 Git 哈希，随图鉴快照发布（合计 3,219,423 字节）。切换服装只读所选的清单，贴图和跨服装共用动作仍按原目录解析。全库仍有 1 个未寻获的可选物理文件。另检查了《Our Notes》在线图鉴的 277 个预览清单；该站对批量下载和再分发有明确限制，图鉴中的其他预览没有作为新的 CDN 镜像发布。[固定模型来源](https://github.com/AstraVeil0207/bangdream-live2d/tree/1752a8809a95b4f3261502bb7e5e687d3b5bb288) · [Bestdori 服装索引](https://bestdori.com/api/costumes/all.5.json) · [Our Notes 预览](https://haneoka.org/intl/zh-CN/live2d/) · [使用条款](https://haneoka.org/zh-CN/terms/)
+
+## 素材来源
+
 | 作品 | 来源与匹配规则 |
 | --- | --- |
 | 少女前线 | 延用原目录及离线下载工具。刘氏步枪 563 标准款事件 56309 按清单内含空格的动作路径匹配。G11、G41、刘易斯、RFB、SAT8、Vector 的 8 个缺词键采用逐条核对过的社区转写或中译，仅用于中文模式。[台词资料示例](https://gf-ogas.wiki/wiki/少女前线:G11) |
 | 碧蓝航线 | [模型与缩略图](https://github.com/Chaoray/AzurLane-Live2D-Viewer/tree/88cb6e56a0ad472fe7e546509f096545d2bbc5b9)、[中文装扮及台词](https://github.com/AzurLaneTools/AzurLaneData/tree/4cca5c2437007b62d30a6235fcfc0c0203231378)、[日文语音](https://github.com/Fernando2603/AzurLane/tree/219db8feba07058dde232c461218bdacaaefdc17/audio/voiceline)。优先使用对应装扮的录音。允许继承的语音键按游戏规则核对默认装扮以及中、日、英文本，再绑定同一事件的录音。模型的命中区域名称用于点击。 |
-| BanG Dream! | 使用 [U1s1-king](https://github.com/U1s1-king) 的九个 dsh-live2d 乐队仓库。独立版人物编号按各仓库的角色表映射到游戏编号，服装名称及时间来自[游戏数据归档](https://github.com/haneoka-gakuen/bangdream-live2d/tree/2ed0434efb999b78bc282ad27b3964395a32340a)。松原花音与长崎爽世两套服装按原 buildData 的 bundleName 和 fileName 补回 15 个引用。 |
+| BanG Dream! | 使用 [U1s1-king](https://github.com/U1s1-king) 的九个 dsh-live2d 乐队仓库。独立版人物编号按各仓库的角色表映射到游戏编号，服装名称及时间来自[游戏数据归档](https://github.com/AstraVeil0207/bangdream-live2d/tree/2ed0434efb999b78bc282ad27b3964395a32340a)。松原花音与长崎爽世两套服装按原 buildData 的 bundleName 和 fileName 补回 15 个引用。 |
 | 崩坏学园 2 | 19 个造型。希儿与德丽莎有经动作核对的录音和字幕，芽衣有 7 段原始录音。17 个造型补回官方中文字幕，其中 6 个造型从原语音包补回 41 段录音。仍缺录音的动作保留字幕并照常播放。[原始模型](https://github.com/Eikanya/Live2d-model/tree/7e446cbd95ec352cdb0f73c079e4d075d7d528ac/崩坏学园2) |
 
 点击未映射部位时，旧模型按实际网格命中，新模型在没有命名命中区域时读取渲染帧的像素透明度。随机动作复用该动作已有的录音、字幕和播放时序，空白画布不触发随机动作。
 
 运行 `pnpm demo` 可以在本机 8803 端口预览静态站。直接访问 [本地图鉴](http://127.0.0.1:8803/catalog/)。
 
-## 兼容收藏与缺件记录
+## 早期兼容收藏与缺件记录
 
 | 作品 | 纳入的造型 | 核对结果 |
 | --- | ---: | --- |
@@ -27,9 +49,9 @@
 
 B 站 1.1.4 安装包的文件索引也只在 `elizabeth_2` 目录列出 `motions/guide.mtn`。`elizabeth_8` 目录内有模型、贴图、四段动作和四段录音，图鉴使用该造型现有的原动作。[安装包](https://pkg.biligame.com/games/bsywy_1.1.4_bilibili_20210927_276373.apk)
 
-## 本轮补全与已核对的缺音事件
+## 少女前线早期录音补全记录
 
-少女前线 369 个新版造型共有 1,991 条触摸事件。按原录音转写 10 个语音键，为 14 条事件补回中英文字幕。目前 47 条事件有录音、缺可核对字幕，40 条有字幕、缺原录音。五区资源清单中的 400 个枪娘模型造型均可映射到当前收录的同源模型。Px4 Storm 2801 战损的五条触摸动画只出现在普通造型目录，战损版保留该事件的原声和字幕。[转写记录](../catalog/games/voices/gfl-transcripts.json) · [五区资源清单](https://github.com/gf-data-tools/gf-resource-downloader/releases/tag/ResData)
+少女前线 369 个新版造型共有 1,991 条触摸事件。按原录音转写 10 个语音键，为 14 条事件补回中英文字幕。当次核对时有 47 条事件有录音、缺可核对字幕，40 条有字幕、缺原录音。五区资源清单中的 400 个枪娘模型造型均可映射到当前收录的同源模型。Px4 Storm 2801 战损的五条触摸动画只出现在普通造型目录，战损版保留该事件的原声和字幕。[转写记录](../catalog/games/voices/gfl-transcripts.json) · [五区资源清单](https://github.com/gf-data-tools/gf-resource-downloader/releases/tag/ResData)
 
 98K 的 4301 和 8301 普通造型现在播放日服 `98K.acb` 中的 `98K_DIALOGUEWEDDING_JP`。原声的意思与最新中、日文台词表一致，英文字幕据此校正。录音随图鉴快照发布，使用当前图鉴所在的 CDN。[录音来源记录](../catalog/games/voices/gfl-98k-dialoguewedding.json)
 
@@ -42,7 +64,7 @@ B 站 1.1.4 安装包的文件索引也只在 `elizabeth_2` 目录列出 `motion
 | 少女前线 | 51 个造型优先使用含游戏触摸事件的同造型导出，另 4 个保留旧版独有动作，并按原动作文件接入 17 条提示，其中 16 条有对应录音。新增的动作文件名包括 Saiga-12 5402 标准款的 `flowers` 和扎斯塔瓦 M21 2104 标准款的 `wait_1`。G36C 1202 战损的两份导出使用不同动作名，仍保留旧入口。[核对方法](model-library.zh-CN.md) |
 | 碧蓝航线 | 171 个造型新增 789 个有声动作组，涉及 565 段不同的录音，均已下载并核对 OGG 文件头和固定提交的 Git blob。2,252 个已绑定台词的动作组中有 2,251 个带录音。雪风 `xuefeng_3` 的特殊触摸有中文台词，日服该装扮此行为空，默认装扮台词也不同，因此保留纯字幕。计数按造型和动作组，未绑定台词的其他动作仍可播放。[游戏台词选择逻辑](https://github.com/AzurLaneTools/AzurLaneLuaScripts/blob/69edd04e6dda5d8286c6c61d819e52770eee0469/CN/view/helper/shipwordhelper.lua) |
 | 崩坏学园 2 | 希儿 9 段、德丽莎 5 段 WAV 分别对应 21 条动作记录。两份导出的模型二进制哈希一致，匹配的动作曲线在统一换行后逐字相同。原看板娘按动作的数字索引查中文文本，本项目沿用此映射并提供英文翻译。[模型与录音](https://github.com/RedBeanN/HSoD2/tree/33fa38f05743ecf15ae970372b4177c6f229bc7c/up-list/public/live2d/model) · [原字幕表](https://github.com/RedBeanN/HSoD2/blob/33fa38f05743ecf15ae970372b4177c6f229bc7c/up-list/public/live2d/message.json) · [其余逐文件记录](../catalog/games/audit.json) |
-| BanG Dream! | 2,769 个造型的 98,927 条动作记录均未内嵌台词或音轨。剧情播放器按场景指定说话人、语音包和动作，同一通用动作可用于多句对白。当前图鉴的点击动作沿用服装清单。[模型与服装归档](https://github.com/haneoka-gakuen/bangdream-live2d/tree/2ed0434efb999b78bc282ad27b3964395a32340a) · [Bestdori 剧情格式说明](https://bestdori.com/community/posts/1786/Burrito-A-Tutorial-on-Community-Stories) |
+| BanG Dream! | 2,769 个造型的 98,927 条动作记录均未内嵌台词或音轨。剧情播放器按场景指定说话人、语音包和动作，同一通用动作可用于多句对白。当前图鉴的点击动作沿用服装清单。[模型与服装归档](https://github.com/AstraVeil0207/bangdream-live2d/tree/2ed0434efb999b78bc282ad27b3964395a32340a) · [Bestdori 剧情格式说明](https://bestdori.com/community/posts/1786/Burrito-A-Tutorial-on-Community-Stories) |
 | 机动战队、战舰少女 R、宝石研物语 | 三库当前引用的 85、38、155 个依赖可下载。有动作绑定录音的造型分别为 2/4、0/3、13/14。宝石研物语的伊丽莎白 8 在对照收藏中也缺少同造型的 `guide.mtn`，找到的是造型 2 的同名动作。 |
 
 崩坏学园 2 另比对了 Eikanya、L01den 和 lzy4ever 的专属子树，三者是同一棵 Git 树，共 241 个文件，独立音频数为零。战舰少女 R 在这三份导出中均未找到独立录音。KISGP 也收录了部分同名游戏模型。[L01den](https://github.com/L01den/live2d-models/tree/486d18466be50f646035f0d82c97e9b017b1cce4) · [lzy4ever](https://github.com/lzy4ever/Live2d-model-se) · [KISGP](https://github.com/KISGP/model/tree/8caffe3e36a176b00cca5dda4e438e4d70e1f073)

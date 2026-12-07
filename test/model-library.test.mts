@@ -131,7 +131,7 @@ test('Bestdori costumes resolve the original per-file bundles through the same C
     textures: [bundle('015_general', 'texture_00')],
     motions: [bundle('015_story_03', 'm_idle.mtn.bytes'), bundle('015_story_03', 'm_sad.mtn.bytes')],
   } });
-  assert.match(url, /^https:\/\/cdn\.jsdmirror\.com\/gh\/haneoka-gakuen\/bangdream-live2d@[a-f\d]{40}\//);
+  assert.match(url, /^https:\/\/cdn\.jsdmirror\.com\/gh\/AstraVeil0207\/bangdream-live2d@[a-f\d]{40}\//);
   assert.match(new URL(manifest.textures[0], url).href, /015_general_rip\/texture_00\.png$/);
   assert.match(manifest.motions.idle[0].file, /m_idle\.mtn$/);
   assert.match(manifest.motions.tap[0].file, /m_sad\.mtn$/);
