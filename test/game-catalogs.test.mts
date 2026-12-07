@@ -39,6 +39,25 @@ test('each game catalog can be deployed independently using immutable model sour
   }
 });
 
+test('supplemental BanG Dream! controls load from the catalog snapshot and retain their upstream asset paths', async () => {
+  const catalog = await read('bang-dream');
+  const { parseModelCatalog } = await import('../src/library/catalog.ts');
+  const { bandDreamManifest } = await import('../src/library/band-dream-export.ts');
+  const base = new URL('https://cdn.jsdmirror.com/gh/nova1751/live2d-api@catalog-test/catalog/games/bang-dream.json');
+  const library = parseModelCatalog(catalog, base, 'bang-dream');
+  const outfits = Object.entries(catalog.models).filter(([, [model]]) => model.source === 'bestdori');
+  assert.equal(outfits.length, 716);
+  for (const [id, [model]] of outfits) {
+    const path = model.files['buildData.asset'];
+    const asset = library.resolve(id);
+    assert.equal(asset.files['buildData.asset'], new URL(path, base).href);
+    const file = new URL('../catalog/games/' + path, import.meta.url);
+    const manifest = bandDreamManifest(JSON.parse(await readFile(file, 'utf8')));
+    assert.ok(manifest.motions.idle?.length);
+    assert.match(new URL(manifest.model, asset.modelUrl).href, /AstraVeil0207\/bangdream-live2d@.+\.moc$/);
+  }
+});
+
 test('Sakiko’s additional outfits use complete, separate Our Notes asset packs', async () => {
   const catalog = await read('bang-dream');
   const { packs } = await read('our-notes/sources');

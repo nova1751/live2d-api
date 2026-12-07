@@ -211,12 +211,13 @@ export async function checkPackedCues(browser, base) {
     clip.file = '../../../../../live2d-api@cdn-abcdef-assets-3/' + folder + 'motions/wedding.mtn';
     await page.route(base + 'packed-cues', route => route.fulfill({contentType:'text/html',body:'<!doctype html><button id="preview">Preview motion</button>'}));
     await page.route(base + 'packed-cues.json', route => route.fulfill({json:{
-      schemaVersion:1, sources:{widget:{baseUrl:root}},models:{'doll/test/1/normal':[{source:'widget',manifest:folder+'index.json',
+      schemaVersion:1, sources:{widget:{baseUrl:root}},models:{'doll/test/1/normal':[{source:'widget',manifest:folder+'index.json',files:{'index.json':'./control/verified.json'},
         cues:{'motions/wedding.mtn':{sound,caption:'Matched the original motion'}}}]}
     }}));
+    await page.route(base + 'control/verified.json', route => route.fulfill({json:source}));
     await page.route(base + 'gh/**', async route => {
       const path = new URL(route.request().url()).pathname.split('/').slice(4).join('/');
-      if (path === folder+'index.json') await route.fulfill({json:source});
+      if (path === folder+'index.json') await route.fulfill({status:403});
       else await route.fulfill({response:await page.request.get(base+path)});
     });
     await page.goto(base + 'packed-cues');

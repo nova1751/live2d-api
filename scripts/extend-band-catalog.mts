@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { bandDreamManifest } from '../src/library/band-dream-export.ts';
 import type { GalleryEntry, GameCue, ModelCatalog } from '../src/library/catalog.ts';
 import { json, pool, raw, tree } from './game-sources.mts';
@@ -8,6 +9,25 @@ const repo = 'AstraVeil0207/bangdream-live2d';
 const revision = '1752a8809a95b4f3261502bb7e5e687d3b5bb288';
 const base = raw + repo + '/' + revision + '/';
 const prefix = 'live2d/chara/';
+const manifestDirectory = new URL('../catalog/games/band-dream-manifests/', import.meta.url);
+
+async function readControl(bundle: string, path: string, oid: string) {
+  const file = new URL(encodeURIComponent(bundle) + '.json', manifestDirectory);
+  const verified = (bytes: Buffer) => createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex') === oid;
+  let bytes = await readFile(file).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  });
+  if (!bytes || !verified(bytes)) {
+    const response = await fetch(base + path, { signal: AbortSignal.timeout(45000) });
+    if (!response.ok) throw Error(response.status + ' ' + response.url);
+    bytes = Buffer.from(await response.arrayBuffer());
+    if (!verified(bytes)) throw Error('Build data does not match its pinned Git blob: ' + bundle);
+    await writeFile(file, bytes);
+  }
+  return JSON.parse(bytes.toString('utf8'));
+}
+
 type Characters = Record<string, Record<string, string | number>>;
 type Costume = { assetBundleName: string; description?: string[]; publishedAt?: (string | number)[] };
 
@@ -15,6 +35,7 @@ export async function extendBandCatalog(
   catalog: ModelCatalog,
   characterIds: Characters,
 ) {
+  await mkdir(manifestDirectory, { recursive: true });
   const [files, costumes, story] = await Promise.all([
     tree(repo, revision),
     json(base + 'data/costumes.all.5.json') as Promise<Record<string, Costume>>,
@@ -56,7 +77,7 @@ export async function extendBandCatalog(
     const character = characters.get(canonical);
     if (!character) return;
     const id = identity.band + '/' + identity.code + '/' + bundle;
-    const data: unknown = await json(base + path);
+    const data: unknown = await readControl(bundle, path, files.get(path)!);
     let manifest: ReturnType<typeof bandDreamManifest>;
     try {
       manifest = bandDreamManifest(data);
@@ -92,7 +113,9 @@ export async function extendBandCatalog(
       }
     }
     const costume = byCostume.get(bundle);
-    entries.set(id, { path: path.slice(prefix.length), repairs, cues, display: {
+    entries.set(id, { path: path.slice(prefix.length), repairs: {
+      ...repairs, 'buildData.asset': './band-dream-manifests/' + bundle + '.json',
+    }, cues, display: {
       name: character.name,
       en: character.en,
       outfit: costume?.description?.[3] || costume?.description?.[0] || bundle.slice(4).replaceAll('_', ' '),

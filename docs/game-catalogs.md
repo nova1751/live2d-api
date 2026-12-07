@@ -20,7 +20,7 @@
 
 碧蓝航线的四套新装按原始录音文件名、游戏内装扮与动作键核对。继承使用原装扮日配前会对照中、日、英三份台词表。人物使用同一模型的参考帧取景，逐一采样 420 个原动作后，19 个静态和动态遮挡网格按原透明度擦除下方像素，网页底色可从遮挡处透出。海水、室内陈设、船体和翅膀等原场景保留。[模型归档](https://github.com/ww-rm/azurlane_live2d/tree/47ed9e2aed0fcf3fbdcd66c8b5a75c5467e00e61/docs) · [日配文件](https://github.com/Fernando2603/AzurLane/tree/ba85e32a34c4f90d977c3443eb0d4018b3662b0a/audio/voiceline) · [游戏规则和台词表](https://github.com/AzurLaneTools/AzurLaneLuaScripts/tree/0bfaedf72a6ac8e4eea0d85aff6f43130e9d5da0)
 
-BanG Dream! 根据服装清单核对共享动作、表情和物理文件。全库仍有 1 个未寻获的可选物理文件。另检查了《Our Notes》在线图鉴的 277 个预览清单；该站对批量下载和再分发有明确限制，图鉴中的其他预览没有作为新的 CDN 镜像发布。[固定模型来源](https://github.com/AstraVeil0207/bangdream-live2d/tree/1752a8809a95b4f3261502bb7e5e687d3b5bb288) · [Bestdori 服装索引](https://bestdori.com/api/costumes/all.5.json) · [Our Notes 预览](https://haneoka.org/intl/zh-CN/live2d/) · [使用条款](https://haneoka.org/zh-CN/terms/)
+BanG Dream! 根据服装清单核对共享动作、表情和物理文件。国内镜像对一部分上游清单反复返回 403，716 份固定版本的控制文件已逐份核对 Git 哈希，随图鉴快照发布（合计 3,219,423 字节）。切换服装只读所选的清单，贴图和跨服装共用动作仍按原目录解析。全库仍有 1 个未寻获的可选物理文件。另检查了《Our Notes》在线图鉴的 277 个预览清单；该站对批量下载和再分发有明确限制，图鉴中的其他预览没有作为新的 CDN 镜像发布。[固定模型来源](https://github.com/AstraVeil0207/bangdream-live2d/tree/1752a8809a95b4f3261502bb7e5e687d3b5bb288) · [Bestdori 服装索引](https://bestdori.com/api/costumes/all.5.json) · [Our Notes 预览](https://haneoka.org/intl/zh-CN/live2d/) · [使用条款](https://haneoka.org/zh-CN/terms/)
 
 ## 素材来源
 

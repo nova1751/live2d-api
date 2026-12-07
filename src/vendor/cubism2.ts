@@ -436,7 +436,10 @@ function fail(error) {
   if (r.onError) r.onError(error);
   else console.error(error);
 }
-this.modelSetting.loadModelSetting(i,function(){
+// A catalog may serve a verified control file separately from its textures and shared motions.
+var manifestName = decodeURIComponent(new URL(i, document.baseURI).pathname.split("/").pop());
+var control = r.catalogFiles?.[manifestName];
+this.modelSetting.loadModelSetting(control ? new URL(control, new URL(i, document.baseURI)).href : i,function(){
   if (r.released) return;
   if (!r.modelSetting.json?.model && new URL(i, document.baseURI).pathname.endsWith('/buildData.asset')) {
     try { r.modelSetting.json = bandDreamManifest(r.modelSetting.json); }
