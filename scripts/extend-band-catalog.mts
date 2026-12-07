@@ -4,23 +4,24 @@ import { bandDreamManifest } from '../src/library/band-dream-export.ts';
 import type { GalleryEntry, GameCue, ModelCatalog } from '../src/library/catalog.ts';
 import { json, pool, raw, tree } from './game-sources.mts';
 
-const repo = 'haneoka-gakuen/bangdream-live2d';
-const revision = '273b1cd994abc01622f35fc2eddbe8290c19e6a3';
+const repo = 'AstraVeil0207/bangdream-live2d';
+const revision = '1752a8809a95b4f3261502bb7e5e687d3b5bb288';
 const base = raw + repo + '/' + revision + '/';
 const prefix = 'live2d/chara/';
 type Characters = Record<string, Record<string, string | number>>;
-type Costume = { description?: string[]; publishedAt?: (string | number)[] };
+type Costume = { assetBundleName: string; description?: string[]; publishedAt?: (string | number)[] };
 
 export async function extendBandCatalog(
   catalog: ModelCatalog,
   characterIds: Characters,
-  byCostume: Map<string, Costume>,
 ) {
-  const [files, story] = await Promise.all([
+  const [files, costumes, story] = await Promise.all([
     tree(repo, revision),
+    json(base + 'data/costumes.all.5.json') as Promise<Record<string, Costume>>,
     readFile(new URL('../catalog/games/voices/event154-06.json', import.meta.url), 'utf8')
       .then(text => JSON.parse(text) as { id: string; cues: Record<string, GameCue> }),
   ]);
+  const byCostume = new Map(Object.values(costumes).map(costume => [costume.assetBundleName, costume]));
   const aliases = new Map<string, { band: string; code: string }>();
   for (const [band, characters] of Object.entries(characterIds)) {
     for (const [code, id] of Object.entries(characters)) {
@@ -94,7 +95,7 @@ export async function extendBandCatalog(
     entries.set(id, { path: path.slice(prefix.length), repairs, cues, display: {
       name: character.name,
       en: character.en,
-      outfit: costume?.description?.[3] || bundle.slice(4).replaceAll('_', ' '),
+      outfit: costume?.description?.[3] || costume?.description?.[0] || bundle.slice(4).replaceAll('_', ' '),
       outfitEn: costume?.description?.[1] || undefined,
       date: Number(costume?.publishedAt?.[0]) || undefined,
       portrait: character.portrait,

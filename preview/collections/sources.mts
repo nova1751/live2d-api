@@ -35,7 +35,7 @@ const [at,bt,ht,skins,words,names,bhList,bandNames]=await Promise.all([
   metadata('bh-tree',tree('KISGP/model','f3091eab7ad53beb9f7c84b41bd4e1ea3deece59')),
   metadata('skins',raw+data+'ShareCfg/ship_skin_template.json'),metadata('words',raw+data+'sharecfgdata/ship_skin_words.json'),
   metadata('names',raw+data+'ShareCfg/name_code.json'),metadata('bh-list',raw+bh+'live2d.BengHuai2.json'),
-  metadata('band-names',raw+'haneoka-gakuen/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/data/costumes.all.5.json')]);
+  metadata('band-names',raw+'AstraVeil0207/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/data/costumes.all.5.json')]);
 function paths(t){if(t.truncated)throw Error('模型索引不完整');return new Set<string>(t.tree.filter(x=>x.type==='blob').map(x=>x.path))}
 const aPaths=paths(at),bPaths=paths(bt),hPaths=paths(ht);
 const localize=(s:string)=>s.replace(/\{namecode:(\d+)\}/g,(v,i)=>names[i]?.name||v);

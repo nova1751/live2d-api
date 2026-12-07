@@ -1,7 +1,7 @@
 /*! Live2D API | Generated from src/ | https://github.com/nova1751/live2d-api */
 
 // package.json
-var version = "2.9.44";
+var version = "2.10.0";
 
 // src/distribution.ts
 var repository = "/gh/nova1751/live2d-api";
@@ -12,6 +12,14 @@ var releaseRoots = ["", "@latest", "@" + version, "@v" + version].map((ref) => r
 function useRuntimeSnapshot(base) {
   if (releaseRoots.includes(base.pathname.replace(/\/$/, ""))) base.pathname = runtimeSnapshot;
   return base;
+}
+function entryZoom(params, data) {
+  const initial = data?.expandedZoom ?? params.get("expandedZoom");
+  const maximum = data?.expandedMaxZoom ?? params.get("expandedMaxZoom");
+  return {
+    ...initial?.trim() && { expandedZoom: Number(initial) },
+    ...maximum?.trim() && { expandedMaxZoom: Number(maximum) }
+  };
 }
 function scriptDirectory(src) {
   const url = new URL(src, document.baseURI);
@@ -30,6 +38,7 @@ if (window.innerWidth >= 768) {
   const runtime = new URL("widget.mjs", baseUrl);
   const { loadWidget } = await import(runtime.href);
   await loadWidget({
+    ...entryZoom(entry.searchParams),
     collection,
     locale: entry.searchParams.get("lang") === "en" ? "en" : "zh-CN",
     baseUrl

@@ -4,7 +4,7 @@ import { isFramed, overridePaintSurface } from '../library/paint';
 import { anchoredPan, clampPan, glide, releaseVelocity, type Point } from './view-camera';
 
 /** Enlarge the mounted canvas so the current model and its playback stay alive. */
-export function expandModel(initialZoom = 100) {
+export function expandModel(initialZoom = 100, requestedMax = 600) {
   const widget = document.getElementById('waifu');
   if (!widget || document.getElementById('waifu-expanded')) return;
   const trigger = document.getElementById('waifu-tool-expand');
@@ -33,6 +33,12 @@ export function expandModel(initialZoom = 100) {
   viewport.autofocus = true;
   viewport.append(content);
 
+  const maxZoom = Number.isSafeInteger(requestedMax) && requestedMax >= 100 ? requestedMax : 600;
+  // Keep one slider step per percentage point through 300%. Reserve at most 125 more
+  // steps for high magnification, even when an embedding page raises the limit.
+  const knee = Math.min(300, maxZoom);
+  const upperSteps = Math.min(125, maxZoom - knee);
+  const percentPerStep = upperSteps ? (maxZoom - knee) / upperSteps : 1;
   const zoom = document.createElement('div');
   zoom.className = 'waifu-view-zoom';
   const label = document.createElement('label');
@@ -48,9 +54,12 @@ export function expandModel(initialZoom = 100) {
   number.inputMode = 'numeric';
   for (const input of [slider, number]) {
     input.min = '50';
-    input.max = '300';
+    input.max = String(maxZoom);
     input.step = '1';
   }
+  slider.max = String(knee + upperSteps);
+  slider.setAttribute('aria-valuemin', '50');
+  slider.setAttribute('aria-valuemax', String(maxZoom));
   const percentage = document.createElement('div');
   percentage.className = 'waifu-view-percent';
   percentage.append(number, '%');
@@ -158,9 +167,11 @@ export function expandModel(initialZoom = 100) {
     const view = viewport.getBoundingClientRect();
     const point = anchor ?? { x: view.left + view.width / 2, y: view.top + view.height / 2 };
     // Keep the unrounded value so many tiny trackpad steps still add up.
-    exact = Math.max(50, Math.min(300, Number.isFinite(value) ? value : exact));
+    exact = Math.max(50, Math.min(maxZoom, Number.isFinite(value) ? value : exact));
     percent = Math.round(exact);
-    slider.value = number.value = String(percent);
+    number.value = String(percent);
+    slider.value = String(percent <= knee ? percent : knee + (percent - knee) / percentPerStep);
+    slider.setAttribute('aria-valuenow', String(percent));
     slider.setAttribute('aria-valuetext', percent + '%');
     viewport.toggleAttribute('data-zoomed', percent > 100);
     content.style.setProperty('--view-scale', String(exact / 100));
@@ -173,7 +184,10 @@ export function expandModel(initialZoom = 100) {
     setZoom(100);
   }
 
-  slider.addEventListener('input', () => setZoom(slider.valueAsNumber));
+  slider.addEventListener('input', () => {
+    const position = slider.valueAsNumber;
+    setZoom(position <= knee ? position : Math.round(knee + (position - knee) * percentPerStep));
+  });
   // Mouse clicks on the controls keep focus on the view, so no focus ring lingers there and the
   // zoom and arrow keys keep working. Tab still reaches every control.
   controls.addEventListener('mousedown', event => {

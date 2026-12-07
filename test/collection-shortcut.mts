@@ -72,8 +72,16 @@ export async function checkCollectionShortcut(browser, base) {
     }
     await wait(games[0], 'a');
     requested.length = 0;
-    await page.goto(base+'shortcut-host?collection=azur-lane');
+    await page.goto(base+'shortcut-host?collection=azur-lane&expandedZoom=750&expandedMaxZoom=900');
     await wait(games[1], 'a');
+    await page.locator('#waifu-tool-expand').click({ force: true });
+    const percent = page.getByRole('spinbutton');
+    assert.equal(await percent.inputValue(), '750');
+    await page.getByRole('slider').press('End');
+    assert.equal(await percent.inputValue(), '900');
+    await page.getByRole('button', { name: '适应窗口' }).click();
+    assert.equal(await percent.inputValue(), '100');
+    await page.getByRole('button', { name: '还原', exact: true }).click();
     await changeOutfit();
     await wait(games[1], 'b');
     await page.reload();

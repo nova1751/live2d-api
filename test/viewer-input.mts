@@ -28,7 +28,7 @@ export async function checkViewerInput(browser, base) {
       const point = (x, id = 1) => ({ x, y, id });
       const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
 
-      for (const percent of [100, 200]) {
+      for (const percent of [100, 200, 600]) {
         if (percent === 200) {
           await page.getByRole('button', { name: '全屏', exact: true }).click();
           await page.waitForFunction(() => !!document.fullscreenElement);

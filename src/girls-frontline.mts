@@ -1,4 +1,4 @@
-import { scriptDirectory } from './distribution';
+import { entryZoom, scriptDirectory } from './distribution';
 
 // A module URL also identifies the adjacent runtime files on a GitHub CDN.
 if (window.innerWidth >= 768) {
@@ -9,6 +9,6 @@ if (window.innerWidth >= 768) {
     await import(new URL('collections.mjs' + entry.search, baseUrl).href);
   } else {
     const { loadGirlsFrontline }: typeof import('./widget.mjs') = await import(new URL('widget.mjs', baseUrl).href);
-    await loadGirlsFrontline({ locale, baseUrl });
+    await loadGirlsFrontline({ locale, baseUrl, ...entryZoom(entry.searchParams) });
   }
 }

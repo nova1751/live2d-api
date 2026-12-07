@@ -145,9 +145,9 @@ The locale controls widget buttons, accessibility labels, greetings and fallback
 
 Gallery characters can extend their arms, clothing and effects beyond the original interaction area. Clicks in this extra space reach the page underneath. The character and toolbar respond within their usual bounds. The floating widget uses a default z-index of 10. Set `:root { --waifu-z-index: 20; }` on the host page to change it.
 
-Choose **Expand model** in the toolbar. **100%** fits the character and its caption into the available area. Scene models keep their authored aspect ratio. Drag the slider, or enter a whole percentage from **50 to 300** and press Enter. On touchscreens, drag with one finger to pan or pinch with two to zoom. Keep either finger down after a pinch to continue panning. On desktop, drag with the mouse, scroll with a trackpad, or use the arrow keys to pan. Choose **Fit to view** to center the model at 100%. Drag with one finger to interact with a movable part, such as an Azur Lane accessory or a stroke area on a classic model. Slide two fingers together to pan from those same areas.
+Choose **Expand model** in the toolbar. **100%** fits the character and its caption into the available area. Scene models keep their authored aspect ratio. Drag the slider, or enter a whole percentage from **50 to 600** and press Enter. On touchscreens, drag with one finger to pan or pinch with two to zoom. Keep either finger down after a pinch to continue panning. On desktop, drag with the mouse, scroll with a trackpad, or use the arrow keys to pan. Choose **Fit to view** to center the model at 100%. Drag with one finger to interact with a movable part, such as an Azur Lane accessory or a stroke area on a classic model. Slide two fingers together to pan from those same areas.
 
-**Fullscreen** keeps the selected percentage and zoom controls. **Restore** returns the same canvas to the page with its current character and playback. An embedding iframe needs fullscreen permission from its host. To open at 150% each time, set `loadWidget({ modelUrl, expandedZoom: 150 })`.
+**Fullscreen** keeps the selected percentage and zoom controls. **Restore** returns the same canvas to the page with its current character and playback. An embedding iframe needs fullscreen permission from its host. To open at 150% each time, set `loadWidget({ modelUrl, expandedZoom: 150 })`. Set `expandedMaxZoom: 900` for a 900% limit, or use `collections.mjs?expandedMaxZoom=900` in the one-line embed.
 
 ## Browse by game
 
@@ -155,21 +155,21 @@ The gallery loads one collection at a time. Search by character or outfit and sh
 
 A click first uses the model’s own touch mapping. On an unassigned visible region, the widget samples an eligible motion from that outfit and avoids immediate repeats when alternatives exist. Idle and lifecycle events retain their separate triggers.
 
-142 Azur Lane outfits carry the game's own touch rules (the `ship_l2d` table) and play them as the game does: dragged parts snap to their notches or spring back, taps switch idle poses or toggle parts, and holding or dragging a part into place starts an action. While a pose is active, actions it does not allow stay off. A few outfits place touch areas outside the model's canvas, where the game's wider screen still shows them; zoom out in **Expand model** to reach them.
+146 Azur Lane outfits carry the game's own touch rules (the `ship_l2d` table) and play them as the game does: dragged parts snap to their notches or spring back, taps switch idle poses or toggle parts, and holding or dragging a part into place starts an action. While a pose is active, actions it does not allow stay off. A few outfits place touch areas outside the model's canvas, where the game's wider screen still shows them; zoom out in **Expand model** to reach them.
 
 Some exports leave touch areas out of the model file or name them differently from the game events (`leg1` for `leg` or `lega`, or a misspelling). Where the model has the mesh, a tap still uses its shape; parts the export lacks cannot be tapped on their own.
 
 | Game | Forms | Scope |
 | --- | ---: | --- |
 | Girls’ Frontline | 443 | 129 entries, preserving legacy entrypoints, classic IDs, and collection order |
-| Azur Lane | 269 | 167 ships with voice and bilingual captions matched by skin ID and official inheritance rules, plus transparent scene cuts; 142 outfits with the game's drags and pose switches |
-| BanG Dream! | 3,493 | 46 characters across nine band libraries, CN crossover outfits, and *Our Notes* Sakiko Cubism 3 forms |
+| Azur Lane | 273 | 170 ships with voice and bilingual captions matched by skin ID and official inheritance rules, plus transparent scene cuts; 146 outfits with the game's drags and pose switches |
+| BanG Dream! | 3,500 | 46 characters across nine band libraries, CN crossover outfits, and *Our Notes* Sakiko Cubism 3 forms |
 | Guns GirlZ | 19 | 18 characters with official Chinese captions and recovered voices; unvoiced clips keep motions and captions |
 | Iron Saga | 5 | 4 characters; Matilda and Slokai (JP & CN) use voiced manifests, while the other pilots keep their motions |
 | Warship Girls R | 3 | Individual outfits, motions, and embedded Chinese interaction lines for Missouri, Ōyodo, and Lexington (CV-16) |
 | Baoshi Yanwuyu | 16 | 6 characters merged across both games (including Elizabeth form 8), preserving motions and audio |
 
-In total, the built-in gallery indexes **4,248 selectable forms** across 373 characters and entries. On a deployment of the full static site, use the same widget module for all seven games. Use absolute deployment URLs when embedding from another origin.
+In total, the built-in gallery indexes **4,259 selectable forms** across 376 characters and entries. On a deployment of the full static site, use the same widget module for all seven games. Use absolute deployment URLs when embedding from another origin.
 
 ```js
 import { loadWidget } from '/widget.mjs';

@@ -182,8 +182,15 @@ export async function checkNativeEvents(browser, base) {
     const shipLine = await page.evaluate(() => modelsUnderTest.getModel(0).modelSetting.json.trigger
       .find(rule => rule.action[0] === 'nanguo').dialogue);
     assert.equal(await tips.textContent(), shipLine);
-    await page.waitForFunction(() => !modelsUnderTest.getModel(0).activeDialogue);
-    assert.equal(await active(), true, 'the motion-only subtitle lingers after its last frame');
+    // Observe the final frame and subtitle together, before a slow browser round trip can consume the linger time.
+    const lingering = await page.evaluate(() => new Promise<boolean>(resolve => {
+      function observe() {
+        if (modelsUnderTest.getModel(0).activeDialogue) requestAnimationFrame(observe);
+        else resolve(document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
+      }
+      observe();
+    }));
+    assert.equal(lingering, true, 'the motion-only subtitle lingers after its last frame');
     assert.deepEqual(errors, []);
     console.log('Verified silent load, deliberate start and replay, sound-only playback and ship gestures.');
   } finally {

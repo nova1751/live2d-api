@@ -15,6 +15,15 @@ export function useRuntimeSnapshot(base: URL) {
   return base;
 }
 
+export function entryZoom(params: URLSearchParams, data?: DOMStringMap) {
+  const initial = data?.expandedZoom ?? params.get('expandedZoom');
+  const maximum = data?.expandedMaxZoom ?? params.get('expandedMaxZoom');
+  return {
+    ...(initial?.trim() && { expandedZoom: Number(initial) }),
+    ...(maximum?.trim() && { expandedMaxZoom: Number(maximum) }),
+  };
+}
+
 export function scriptDirectory(src: string) {
   const url = new URL(src, document.baseURI);
   if (releaseRoots.includes(url.pathname.replace(/\/$/, ''))) return useRuntimeSnapshot(url);

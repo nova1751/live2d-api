@@ -194,7 +194,7 @@ function mount(options: LegacyOptions, models: LegacyModels | CatalogModels, sta
     asteroids,
     'switch-model': (event: Event) => { const start = prepareStart(event); return runModel(() => models.nextModel(start)); },
     'switch-texture': (event: Event) => { const start = prepareStart(event); return runModel(() => models.nextTexture(start)); },
-    expand: () => expandModel(options.expandedZoom),
+    expand: () => expandModel(options.expandedZoom, options.expandedMaxZoom),
     photo: () => {
       say(translated('照好了嘛，是不是很可爱呢？', 'Did you get my good side?'), 6000, 9);
       if (window.loadlive2d.capture?.() || !window.Live2D) return;

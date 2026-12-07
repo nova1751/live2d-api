@@ -47,7 +47,7 @@ function pathsFor(manifest) {
 // game character and read buildData's per-file bundle path before recovering a clip.
 const bandArchive =
   raw +
-  'haneoka-gakuen/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/';
+  'AstraVeil0207/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/';
 const recoveryOutfits = {
   'hhw/012/012_dream_festival_4_ur': '014_dream_festival_4_ur',
   'mygo/039/039_live_event_297_ur_活动297': '039_live_event_297_ur',
@@ -98,7 +98,7 @@ async function legacyOptions(files, folder, manifest, id, recovery) {
   return Object.keys(aliases).length ? { files: aliases } : {};
 }
 const costumeData =
-  'haneoka-gakuen/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/data/';
+  'AstraVeil0207/bangdream-live2d/2ed0434efb999b78bc282ad27b3964395a32340a/data/';
 const [characterIds, characters, costumes] = await Promise.all([
   readFile(new URL('./game-characters.json', import.meta.url), 'utf8').then(
     JSON.parse,
@@ -174,7 +174,7 @@ for (const [band, [commit, sha]] of Object.entries(bands)) {
     });
   }
 }
-const bandExpansion = await extendBandCatalog(bandLibrary, characterIds, byCostume);
+const bandExpansion = await extendBandCatalog(bandLibrary, characterIds);
 for (const [id, reason] of bandExpansion.unavailable) unavailable.push({ id, reason });
 const optionalPhysics = [...bandExpansion.missingPhysics].sort(([a], [b]) => a.localeCompare(b))
   .map(([id, file]) => ({ id, file }));
@@ -419,7 +419,8 @@ for (const path of manifests) {
     },
   );
 }
-await extendAzurCatalog(az, keys, localize, english);
+await extendAzurCatalog(az, keys, localize, english, 'eikanya');
+await extendAzurCatalog(az, keys, localize, english, 'ww-rm');
 const azurVoiceRepairs = JSON.parse(await readFile(join(destination, 'voices/azur-wiki-voices.json'), 'utf8'));
 for (const repair of azurVoiceRepairs) {
   const cue = az.models[repair.id]?.[0]?.cues?.[repair.group];

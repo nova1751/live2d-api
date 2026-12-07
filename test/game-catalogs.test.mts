@@ -280,6 +280,27 @@ test('curated Cubism 2 galleries resolve their published IDs and have real portr
   }
 });
 
+test('supplemental Azur Lane outfits use the original skin for only the inherited voice events', async () => {
+  const catalog = await read('azur-lane');
+  const outfits = Object.entries(catalog.models).filter(([, [model]]) => model.source === 'ww-rm');
+  assert.equal(outfits.length, 4);
+  for (const [id, [model]] of outfits) {
+    const skin = catalog.gallery[id].date;
+    const original = Number(id.split('/')[1]) * 10;
+    assert.equal(model.subjectFrame.length, 4);
+    assert.ok(model.hiddenDrawables.length > 0);
+    const inherited = new Set(['complete', 'mail', 'mission', 'mission_complete', 'wedding']);
+    assert.equal(Object.keys(model.cues).length, 13);
+    for (const [group, cue] of Object.entries(model.cues)) {
+      assert.ok(cue.sound.includes('/voiceline/' + (inherited.has(group) ? original : skin) + '/'));
+      assert.ok(cue.caption && cue.captionEn);
+    }
+    const gestures = await read(model.gestures.replace(/^\.\//, '').replace(/\.json$/, ''));
+    assert.equal(gestures.skin, skin);
+    assert.ok(gestures.rules.length);
+  }
+});
+
 test('recovered media stays with its original recording, motion and locale', async () => {
   const az = await read('azur-lane'), bh = await read('houkai2'), audit = await read('audit');
   const boise = az.models['ship/10229/boyixi_2'][0].cues.wedding;

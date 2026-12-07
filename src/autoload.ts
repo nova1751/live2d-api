@@ -1,6 +1,6 @@
 import { loadWidget, type WidgetMode, type WidgetPosition, type WidgetOptions } from './widget.mjs';
 
-import { scriptDirectory } from './distribution';
+import { entryZoom, scriptDirectory } from './distribution';
 
 const script = document.currentScript as HTMLScriptElement | null;
 if (script && window.innerWidth >= 768) {
@@ -8,6 +8,7 @@ if (script && window.innerWidth >= 768) {
   const params = new URL(script.src, document.baseURI).searchParams;
   const collection = params.get('collection');
   loadWidget({
+    ...entryZoom(params, script.dataset),
     ...(collection !== null && { collection: collection as WidgetOptions['collection'] }),
     locale: (script.dataset.locale ?? params.get('lang')) === 'en' ? 'en' : 'zh-CN',
     baseUrl: scriptDirectory(script.src),

@@ -24,5 +24,5 @@ node preview/collections/serve.mts
 ## 素材来源
 
 - 碧蓝航线使用[模型与头像](https://github.com/Chaoray/AzurLane-Live2D-Viewer)、[角色语音](https://github.com/Fernando2603/AzurLane)、[国服台词与造型](https://github.com/AzurLaneTools/AzurLaneData)和[游戏事件表](https://github.com/AzurLaneTools/AzurLaneLuaScripts/blob/b075e3a29663046a68507f93467e69d69268d491/CN/gamecfg/assistantinfo.lua)。
-- BanG Dream! 使用[HHW 模型收藏](https://github.com/U1s1-king/dsh-live2d-hhw)和[造型名称数据](https://github.com/haneoka-gakuen/bangdream-live2d)。
+- BanG Dream! 使用[HHW 模型收藏](https://github.com/U1s1-king/dsh-live2d-hhw)和[造型名称数据](https://github.com/AstraVeil0207/bangdream-live2d)。
 - 崩坏学园 2 的选集来自 [KISGP/model](https://github.com/KISGP/model)。机动战队的原素材来自 [Eikanya/Live2d-model](https://github.com/Eikanya/Live2d-model)。

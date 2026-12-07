@@ -542,7 +542,7 @@ function parseModelCatalog(catalog, url, collection, locale = "zh-CN", sourceBas
 }
 
 // package.json
-var version = "2.9.44";
+var version = "2.10.0";
 
 // src/distribution.ts
 var repository = "/gh/nova1751/live2d-api";
@@ -569,7 +569,7 @@ function runtimeDirectory(src) {
 }
 function githubLibrary(base) {
   const origin = base.hostname === "cdn.jsdmirror.com" ? base.origin : globalCdn;
-  return origin + "/gh/nova1751/live2d-api@catalog-75f295524ad6a359/catalog/library.json";
+  return origin + "/gh/nova1751/live2d-api@catalog-de4a3e7a03802d34/catalog/library.json";
 }
 function defaultLibraryUrl(base) {
   if (!packageRoot.test(base.pathname) && !widgetSnapshot.test(base.pathname)) return void 0;
@@ -623,6 +623,7 @@ async function mount(base, options, mode, position) {
         waifuPath: base + (locale === "en" ? "waifu-tips.en.json" : "waifu-tips.json"),
         modelUrl: modelUrl && new URL(modelUrl, document.baseURI).href,
         expandedZoom: options.expandedZoom,
+        expandedMaxZoom: options.expandedMaxZoom,
         coreUrl: coreUrl && new URL(coreUrl, document.baseURI).href
       });
     }
@@ -637,7 +638,7 @@ async function selectWidgetModel(id) {
   if (!select) throw new Error("Initialize the widget with a model catalog first");
   await select(id);
 }
-async function loadWidget({ mode = "sequential", position = "left", baseUrl, modelUrl, coreUrl, modelBaseUrl, catalogUrl, catalog, modelId, collection, switchBy, locale, expandedZoom } = {}) {
+async function loadWidget({ mode = "sequential", position = "left", baseUrl, modelUrl, coreUrl, modelBaseUrl, catalogUrl, catalog, modelId, collection, switchBy, locale, expandedZoom, expandedMaxZoom } = {}) {
   if (catalog) {
     if (catalogUrl && new URL(catalogUrl, document.baseURI).href !== catalog.url || collection && collection !== catalog.collection || locale && locale !== catalog.locale) {
       throw new TypeError("Widget options conflict with the supplied catalog");
@@ -664,7 +665,7 @@ async function loadWidget({ mode = "sequential", position = "left", baseUrl, mod
     catalogUrl = collection ? collectionCatalogUrl(githubLibrary(base), collection) : defaultLibraryUrl(base);
   }
   if (modelId && !catalogUrl) throw new TypeError("modelId requires a catalog");
-  page[mounting] = mount(base.href, { modelUrl, coreUrl, modelBaseUrl, catalogUrl, catalog, modelId, collection, switchBy, locale, expandedZoom }, mode, position).catch((error) => {
+  page[mounting] = mount(base.href, { modelUrl, coreUrl, modelBaseUrl, catalogUrl, catalog, modelId, collection, switchBy, locale, expandedZoom, expandedMaxZoom }, mode, position).catch((error) => {
     delete page[mounting];
     throw error;
   });
