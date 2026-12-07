@@ -115,6 +115,16 @@ export async function checkNativeEvents(browser, base) {
     assert.equal(await page.evaluate(() => !!modelsUnderTest.getModel(0).voice), false);
     const tips = page.locator('#waifu-tips');
     const active = () => tips.evaluate(el => el.classList.contains('waifu-tips-active'));
+    const observeSubtitleAtEnd = () => page.evaluate(() => {
+      window.subtitleAtEnd = new Promise(resolve => {
+        function onEnd(event) {
+          if (event.detail.interrupted) return;
+          window.removeEventListener('live2d:dialogue-end', onEnd);
+          resolve(document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
+        }
+        window.addEventListener('live2d:dialogue-end', onEnd);
+      });
+    });
     const line = await page.evaluate(() => modelsUnderTest.getModel(0).modelSetting.json.motions.tap_head[0].text);
     await page.mouse.click(...head);
     await page.waitForFunction(() => !!modelsUnderTest.getModel(0).activeDialogue);
@@ -127,9 +137,9 @@ export async function checkNativeEvents(browser, base) {
     assert.equal(await tips.textContent(), line);
     assert.equal(await active(), true, 'the subtitle survives the old five-second timeout');
     assert.equal(audio.length, count, 'the click reuses the warmed recording');
+    await observeSubtitleAtEnd();
     await page.evaluate(() => window.testAudio.resume());
-    await page.waitForFunction(() => !modelsUnderTest.getModel(0).activeDialogue);
-    assert.equal(await active(), true, 'allow time to read after the recording');
+    assert.equal(await page.evaluate(() => window.subtitleAtEnd), true, 'allow time to read after the recording');
     await page.waitForFunction(() => !document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
 
     // A manual action also owns the next turn when a same-priority recording is still playing.
@@ -176,21 +186,14 @@ export async function checkNativeEvents(browser, base) {
     await load('ship/325_1');
     const [hx, hy] = await point('head');
     const stroke = page.waitForRequest('**/nanguo.mtn');
+    await observeSubtitleAtEnd();
     await page.mouse.move(hx, hy); await page.mouse.down(); await page.mouse.move(hx+22, hy, { steps: 4 }); await page.mouse.up();
     await stroke;
     await page.waitForFunction(() => !!modelsUnderTest.getModel(0).activeDialogue);
     const shipLine = await page.evaluate(() => modelsUnderTest.getModel(0).modelSetting.json.trigger
       .find(rule => rule.action[0] === 'nanguo').dialogue);
     assert.equal(await tips.textContent(), shipLine);
-    // Observe the final frame and subtitle together, before a slow browser round trip can consume the linger time.
-    const lingering = await page.evaluate(() => new Promise<boolean>(resolve => {
-      function observe() {
-        if (modelsUnderTest.getModel(0).activeDialogue) requestAnimationFrame(observe);
-        else resolve(document.querySelector('#waifu-tips').classList.contains('waifu-tips-active'));
-      }
-      observe();
-    }));
-    assert.equal(lingering, true, 'the motion-only subtitle lingers after its last frame');
+    assert.equal(await page.evaluate(() => window.subtitleAtEnd), true, 'the motion-only subtitle lingers after its last frame');
     assert.deepEqual(errors, []);
     console.log('Verified silent load, deliberate start and replay, sound-only playback and ship gestures.');
   } finally {
