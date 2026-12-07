@@ -35,7 +35,7 @@ BanG Dream! 根据服装清单核对共享动作、表情和物理文件。国�
 
 运行 `pnpm demo` 可以在本机 8803 端口预览静态站。直接访问 [本地图鉴](http://127.0.0.1:8803/catalog/)。
 
-## 兼容收藏与缺件记录
+## 早期兼容收藏与缺件记录
 
 | 作品 | 纳入的造型 | 核对结果 |
 | --- | ---: | --- |
@@ -49,9 +49,9 @@ BanG Dream! 根据服装清单核对共享动作、表情和物理文件。国�
 
 B 站 1.1.4 安装包的文件索引也只在 `elizabeth_2` 目录列出 `motions/guide.mtn`。`elizabeth_8` 目录内有模型、贴图、四段动作和四段录音，图鉴使用该造型现有的原动作。[安装包](https://pkg.biligame.com/games/bsywy_1.1.4_bilibili_20210927_276373.apk)
 
-## 本轮补全与已核对的缺音事件
+## 少女前线早期录音补全记录
 
-少女前线 369 个新版造型共有 1,991 条触摸事件。按原录音转写 10 个语音键，为 14 条事件补回中英文字幕。目前 47 条事件有录音、缺可核对字幕，40 条有字幕、缺原录音。五区资源清单中的 400 个枪娘模型造型均可映射到当前收录的同源模型。Px4 Storm 2801 战损的五条触摸动画只出现在普通造型目录，战损版保留该事件的原声和字幕。[转写记录](../catalog/games/voices/gfl-transcripts.json) · [五区资源清单](https://github.com/gf-data-tools/gf-resource-downloader/releases/tag/ResData)
+少女前线 369 个新版造型共有 1,991 条触摸事件。按原录音转写 10 个语音键，为 14 条事件补回中英文字幕。当次核对时有 47 条事件有录音、缺可核对字幕，40 条有字幕、缺原录音。五区资源清单中的 400 个枪娘模型造型均可映射到当前收录的同源模型。Px4 Storm 2801 战损的五条触摸动画只出现在普通造型目录，战损版保留该事件的原声和字幕。[转写记录](../catalog/games/voices/gfl-transcripts.json) · [五区资源清单](https://github.com/gf-data-tools/gf-resource-downloader/releases/tag/ResData)
 
 98K 的 4301 和 8301 普通造型现在播放日服 `98K.acb` 中的 `98K_DIALOGUEWEDDING_JP`。原声的意思与最新中、日文台词表一致，英文字幕据此校正。录音随图鉴快照发布，使用当前图鉴所在的 CDN。[录音来源记录](../catalog/games/voices/gfl-98k-dialoguewedding.json)
 
