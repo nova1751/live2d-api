@@ -303,6 +303,11 @@ test('supplemental Azur Lane outfits use the original skin for only the inherite
   const catalog = await read('azur-lane');
   const outfits = Object.entries(catalog.models).filter(([, [model]]) => model.source === 'ww-rm');
   assert.equal(outfits.length, 4);
+  const mail = catalog.models['ship/70213/moluotuofu_2'][0].cues.mail.sound;
+  assert.equal(mail, './voices/azur/voiceline/702130/mail.ogg');
+  const recording = await readFile(new URL('../catalog/games/' + mail, import.meta.url));
+  assert.equal(createHash('sha1').update('blob ' + recording.length + '\0').update(recording).digest('hex'),
+    '09d610c91ed2e0d64f747cf06c6e88207ffc2bfe');
   for (const [id, [model]] of outfits) {
     const skin = catalog.gallery[id].date;
     const original = Number(id.split('/')[1]) * 10;
