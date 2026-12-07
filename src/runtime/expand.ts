@@ -220,7 +220,7 @@ export function expandModel(initialZoom = 100) {
   // fingers and the wheel still pan.
   // A quick release keeps gliding and slows down.
   const panSlop = 6;
-  let drag: { id: number; x: number; y: number; from: Point; active: boolean; down: PointerEvent; samples: (Point & { t: number })[] } | undefined;
+  let drag: ReturnType<typeof trackDrag> | undefined;
   let swallowClick = false;
   let gliding = 0;
   function stopGlide() {
@@ -241,7 +241,11 @@ export function expandModel(initialZoom = 100) {
     };
     gliding = requestAnimationFrame(step);
   }
+  function trackDrag(down: PointerEvent, x = down.clientX, y = down.clientY, t = down.timeStamp) {
+    return { id: down.pointerId, x, y, from: pan, active: false, down, samples: [{ x, y, t }] };
+  }
   function startPan(event: PointerEvent) {
+    drag!.down.live2dCancelPress?.();
     drag!.active = true;
     swallowClick = true;
     viewport.setPointerCapture(event.pointerId);
@@ -254,13 +258,33 @@ export function expandModel(initialZoom = 100) {
     viewport.removeAttribute('data-panning');
     if (released) startGlide(released);
   }
+  // Track the contacts in capture phase, including moves a pan keeps from the model below.
+  const touches = new Map<number, { down: PointerEvent; x: number; y: number }>();
+  let pinch: { distance: number; percent: number; x: number; y: number } | undefined;
+  const spread = () => {
+    const [a, b] = touches.values();
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
   viewport.addEventListener('pointerdown', event => {
-    swallowClick = false;
     stopGlide();
-    if (drag || touches.size > 1 || !event.isPrimary) return;
+    if (event.pointerType === 'touch') {
+      touches.set(event.pointerId, { down: event, x: event.clientX, y: event.clientY });
+      if (touches.size >= 2) {
+        endPan();
+        swallowClick = true;
+        for (const { down } of touches.values()) {
+          down.live2dCancelPress?.();
+          viewport.setPointerCapture(down.pointerId);
+        }
+        pinch = { ...spread(), percent: exact };
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (drag || !event.isPrimary) return;
     if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: pan, active: false, down: event,
-      samples: [{ x: event.clientX, y: event.clientY, t: event.timeStamp }] };
+    swallowClick = false;
+    drag = trackDrag(event);
     // The background has nothing to click, and the middle button never clicks: pan right away.
     // A model can still own a press there, on a touch area off its canvas (modern/gesture-input.ts).
     if (event.button === 1 || (!event.live2dDrag && (event.target === viewport || event.target === content))) {
@@ -269,9 +293,21 @@ export function expandModel(initialZoom = 100) {
     }
   }, true);
   viewport.addEventListener('pointermove', event => {
+    const touch = touches.get(event.pointerId);
+    if (touch) {
+      touch.x = event.clientX;
+      touch.y = event.clientY;
+      if (pinch) {
+        const { distance, x, y } = spread();
+        moveTo({ x: pan.x + x - pinch.x, y: pan.y + y - pinch.y });
+        pinch.x = x;
+        pinch.y = y;
+        if (pinch.distance > 0) setZoom(pinch.percent * distance / pinch.distance, { x, y });
+        event.stopPropagation();
+        return;
+      }
+    }
     if (drag?.id !== event.pointerId) return;
-    // A second finger turns the gesture into a pinch.
-    if (touches.size > 1) { endPan(); return; }
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!drag.active) {
       if (Math.hypot(dx, dy) < panSlop) return;
@@ -287,7 +323,21 @@ export function expandModel(initialZoom = 100) {
     moveTo({ x: drag.from.x + dx, y: drag.from.y + dy });
   }, true);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    viewport.addEventListener(type, event => { if (drag?.id === event.pointerId) endPan(event); });
+    viewport.addEventListener(type, event => {
+      // During handoff a child's lostpointercapture bubbles through the viewer. The pointer
+      // is still down and the viewer is just about to receive its own gotpointercapture.
+      if (type === 'lostpointercapture' && event.target !== viewport) return;
+      if (drag?.id === event.pointerId) endPan(event);
+      if (!touches.delete(event.pointerId) || !pinch) return;
+      pinch = touches.size >= 2 ? { ...spread(), percent: exact } : undefined;
+      if (touches.size === 1) {
+        // Either finger can stay down after a pinch. It already has capture on the viewport.
+        const [remaining] = touches.values();
+        drag = trackDrag(remaining.down, remaining.x, remaining.y, event.timeStamp);
+        drag.active = true;
+        viewport.setAttribute('data-panning', '');
+      }
+    }, true);
   }
   // The click that ends a drag must not reach the character.
   viewport.addEventListener('click', event => {
@@ -311,40 +361,6 @@ export function expandModel(initialZoom = 100) {
     const [dx, dy] = event.shiftKey && !event.deltaX ? [event.deltaY, 0] : [event.deltaX, event.deltaY];
     moveTo({ x: pan.x - dx * unit, y: pan.y - dy * unit });
   }, { passive: false });
-
-  // Two-finger pinch on touch screens, anchored between the fingers, which also moves the view
-  // with them. One finger drags like the mouse (touch-action: none in widget.css).
-  const touches = new Map<number, { x: number; y: number }>();
-  let pinch: { distance: number; percent: number; x: number; y: number } | undefined;
-  const spread = () => {
-    const [a, b] = Array.from(touches.values());
-    return { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  };
-  viewport.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch') return;
-    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (touches.size === 2) {
-      pinch = { ...spread(), percent: exact };
-      // The second finger starts a zoom gesture, not a tap on the character.
-      event.stopPropagation();
-    }
-  }, true);
-  viewport.addEventListener('pointermove', event => {
-    if (!touches.has(event.pointerId)) return;
-    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (!pinch || touches.size !== 2) return;
-    const { distance, x, y } = spread();
-    moveTo({ x: pan.x + x - pinch.x, y: pan.y + y - pinch.y });
-    pinch.x = x;
-    pinch.y = y;
-    if (pinch.distance > 0) setZoom(pinch.percent * distance / pinch.distance, { x, y });
-  });
-  const lift = (event: PointerEvent) => {
-    touches.delete(event.pointerId);
-    if (touches.size < 2) pinch = undefined;
-  };
-  viewport.addEventListener('pointerup', lift);
-  viewport.addEventListener('pointercancel', lift);
 
   // Double-click the background toggles between the fitted view and 2x at that point.
   viewport.addEventListener('dblclick', event => {

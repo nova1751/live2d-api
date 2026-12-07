@@ -24,6 +24,8 @@ interface Event {
   live2dHandlesCaption?: boolean;
   /** Set by a model renderer on a press where dragging is a gesture the model reacts to. */
   live2dDrag?: boolean;
+  /** Discard a pending model gesture when the expanded viewer takes over this press. */
+  live2dCancelPress?: () => void;
 }
 
 interface Window {

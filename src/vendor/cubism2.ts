@@ -13,6 +13,9 @@ function onPointerDown(event) {
   if (point) R.tapEvent(point.x, point.y, "click", "press");
   // Tell a surrounding viewer that dragging from here is meant for the model (runtime/expand.ts).
   if (point && R.dragGestureAt(point.x, point.y)) event.live2dDrag = true;
+  event.live2dCancelPress = function () {
+    if (pointerGesture && pointerGesture.id === event.pointerId) pointerGesture = null;
+  };
   suppressClick = false;
   pointerGesture = { id: event.pointerId, point: viewPoint(event), x: event.clientX, y: event.clientY, distance: 0 };
 }

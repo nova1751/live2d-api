@@ -95,6 +95,12 @@ export function bindGestures(element: HTMLElement, stage: Live2DInstance, model:
     pointer = event.pointerId;
     claim = false;
     owned = engine.press(hits, toGame(event), event.timeStamp / 1000);
+    event.live2dCancelPress = () => {
+      if (pointer !== event.pointerId) return;
+      engine.cancel();
+      pointer = undefined;
+      owned = false;
+    };
     if (!owned) return;
     // The full-screen view leaves this drag to the model.
     event.live2dDrag = true;

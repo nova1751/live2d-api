@@ -20,6 +20,16 @@ test('a character that fits moves within the view, and a larger one keeps coveri
   assert.equal(clampPan({ x: 0, y: 300 }, zoomed, view).y, 300);
 });
 
+test('a near-screen-width model has room to pan left and right at fit and just above it', () => {
+  const phone = { left: 0, top: 0, width: 390, height: 844 };
+  for (const width of [366, 390, 414]) {
+    for (const offset of [-1000, -50, 50, 1000]) {
+      const box = { left: (phone.width - width) / 2 + offset, top: 40, width, height: 764 };
+      assert.equal(clampPan({ x: offset, y: 0 }, box, phone).x, Math.sign(offset) * Math.min(65, Math.abs(offset)));
+    }
+  }
+});
+
 test('a hasty flick is capped', () => {
   const v = releaseVelocity([{ x: 0, y: 0, t: 0 }, { x: 600, y: 800, t: 10 }]);
   assert.ok(Math.abs(Math.hypot(v.x, v.y) - 2.5) < 1e-9 && Math.abs(v.x / v.y - 0.75) < 1e-9);

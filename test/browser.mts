@@ -1,4 +1,5 @@
 import { checkCollectionShortcut } from './collection-shortcut.mts';
+import { checkViewerInput } from './viewer-input.mts';
 import { checkPaintOverflow } from './paint-overflow.mts';
 import { checkResilience } from './resilience.mts';
 import { checkNativeEvents, checkPackedCues, openLegacyDemo } from './native-events.mts';
@@ -197,6 +198,7 @@ try {
   await checkNativeEvents(browser, url);
   await checkPackedCues(browser, url);
   await checkPaintOverflow(browser, url);
+  await checkViewerInput(browser, url);
   await checkCollectionShortcut(browser, url);
   await checkResilience(browser, url);
   assert.deepEqual(errors, []);

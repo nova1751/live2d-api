@@ -7,18 +7,18 @@ export interface Point { x: number; y: number }
 export interface Rect { left: number; top: number; width: number; height: number }
 
 /**
- * Like an image viewer: a character box that fits the view moves freely but stays inside it, and
- * one larger than the view keeps covering it, so dragging never leaves the screen mostly empty.
+ * Keep both edges within reach. When the character is about as wide as the screen, leave some
+ * horizontal travel on either side of center so the fitted view can still be repositioned.
  * `box` is where the character is now, with `pan` applied; returns the nearest allowed pan.
  */
 export function clampPan(pan: Point, box: Rect, view: Rect): Point {
-  const axis = (offset: number, start: number, size: number, viewStart: number, viewSize: number) => {
-    const base = start - offset;
-    const ends = [viewStart - base, viewStart + viewSize - size - base];
-    return Math.min(Math.max(...ends), Math.max(Math.min(...ends), offset));
+  const axis = (offset: number, start: number, size: number, viewStart: number, viewSize: number, minTravel = 0) => {
+    const center = viewStart + (viewSize - size) / 2 - (start - offset);
+    const travel = Math.max(Math.abs(viewSize - size) / 2, minTravel);
+    return Math.min(center + travel, Math.max(center - travel, offset));
   };
   return {
-    x: axis(pan.x, box.left, box.width, view.left, view.width),
+    x: axis(pan.x, box.left, box.width, view.left, view.width, Math.min(96, view.width / 6)),
     y: axis(pan.y, box.top, box.height, view.top, view.height),
   };
 }
