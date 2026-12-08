@@ -1,4 +1,5 @@
 import { cdnPreference, loadModelCatalog, loadWidget, selectWidgetModel, setCdnPreference } from '../widget.mjs';
+import { entryZoom } from '../distribution';
 
 const gameNames = {
   'girls-frontline': ['少女前线','Girls’ Frontline'], 'azur-lane': ['碧蓝航线','Azur Lane'],
@@ -6,11 +7,19 @@ const gameNames = {
   'iron-saga': ['机动战队','Iron Saga'], 'warship-girls': ['战舰少女 R','Warship Girls R'],
   'baoshi-yanwuyu': ['宝石研物语','Baoshi Yanwuyu'],
 };
-const requestedGame = new URL(location.href).searchParams.get('collection') ?? '';
+const params = new URL(location.href).searchParams;
+const zoom = entryZoom(params);
+function withZoom(url: URL) {
+  for (const [key, value] of Object.entries(zoom)) {
+    if (Number.isFinite(value)) url.searchParams.set(key, String(value));
+  }
+  return url.href;
+}
+const requestedGame = params.get('collection') ?? '';
 const game = Object.prototype.hasOwnProperty.call(gameNames, requestedGame) ? requestedGame as keyof typeof gameNames : 'girls-frontline';
 const catalogUrl = new URL(game === 'girls-frontline' ? './library.json' : './games/' + game + '.json', import.meta.url);
 const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const locale = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'zh-CN';
+const locale = params.get('lang') === 'en' ? 'en' : 'zh-CN';
 const english = locale === 'en';
 const t = (zh: string, en: string) => english ? en : zh;
 // The inline script at the end of index.html already applied the language, the active
@@ -29,6 +38,7 @@ addEventListener('pageswap', event => {
 });
 // Warm the next collection's catalog while the pointer rests on its tab.
 for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-game]'))) {
+  link.href = withZoom(new URL(link.href));
   const warm = () => {
     const name = link.dataset.game as keyof typeof gameNames;
     if (name === game) return;
@@ -111,11 +121,16 @@ applyTheme();
 // Assets come from jsDelivr and raw GitHub first. Where those are slow or blocked, the mainland
 // mirror starts after about a second and wins (runtime/cdn.ts), and this browser then prefers it
 // for a day. ?cdn=mainland or ?cdn=global picks the hosts for one visit instead.
-const cdnChoice = new URL(location.href).searchParams.get('cdn');
+const cdnChoice = params.get('cdn');
 if (cdnChoice === 'mainland' || cdnChoice === 'global') setCdnPreference(cdnChoice, false);
 // Suggest the embed host that serves this visitor; it follows the CDN that answered.
-const embedCode = () => '<script type="module" src="' + (cdnPreference() === 'mainland' ? 'https://cdn.jsdmirror.com' : 'https://cdn.jsdelivr.net') +
-  '/gh/nova1751/live2d-api@widget-latest/collections.mjs?collection=' + game + (english ? '&lang=en' : '') + '"></script>';
+const embedCode = () => {
+  const origin = cdnPreference() === 'mainland' ? 'https://cdn.jsdmirror.com' : 'https://cdn.jsdelivr.net';
+  const url = new URL('/gh/nova1751/live2d-api@widget-latest/collections.mjs', origin);
+  url.searchParams.set('collection', game);
+  if (english) url.searchParams.set('lang', 'en');
+  return '<script type="module" src="' + withZoom(url) + '"></script>';
+};
 const showEmbedCode = () => { find('embed-code').textContent = embedCode(); };
 showEmbedCode();
 // The first model load may have switched hosts since the page opened.
@@ -176,7 +191,7 @@ try {
     return chip;
   };
   find('totals').replaceChildren(stat(groups.size, t('个图鉴条目', groups.size === 1 ? 'entry' : 'entries')), stat(models.length, t('个造型', models.length === 1 ? 'form' : 'forms')));
-  const requested = new URL(location.href).searchParams.get('model');
+  const requested = params.get('model');
   const initial = byId.get(library.visibleId(requested ?? '')) ?? models[0];
   const batchTarget = 24;
   const gridColumns = () => getComputedStyle(cards).gridTemplateColumns.trim().split(/\s+/).length;
@@ -343,7 +358,7 @@ try {
     poster.decode().catch(() => {}).then(() => { if (!modelShown) poster.hidden = false; });
   }
   drawCards();
-  await loadWidget({ catalog: library, modelId: initial.id, coreUrl: document.documentElement.dataset.coreUrl });
+  await loadWidget({ catalog: library, modelId: initial.id, coreUrl: document.documentElement.dataset.coreUrl, ...zoom });
   attachWidget();
   ready = true;
   variant.disabled = false;

@@ -37,7 +37,7 @@ const entries = [
   { entryPoints: ['src/collections.mts'], outfile: 'collections.mjs', format: 'esm', bundle: true, target: 'es2022' },
   { entryPoints: ['src/girls-frontline.mts'], outfile: 'girls-frontline.mjs', format: 'esm', bundle: true, target: 'es2022' },
   { entryPoints: ['src/latest.mts'], outfile: 'latest.mjs', format: 'esm', bundle: true, target: 'es2022' },
-  { entryPoints: ['src/pages/catalog.ts'], outfile: 'catalog/browser.mjs', format: 'esm', target: 'es2022' },
+  { entryPoints: ['src/pages/catalog.ts'], outfile: 'catalog/browser.mjs', format: 'esm', target: 'es2022', bundle: true, external: ['../widget.mjs'] },
   { entryPoints: ['src/widget.mts'], outfile: 'widget.mjs', format: 'esm', bundle: true },
   {
     entryPoints: ['src/autoload.ts'], outfile: 'autoload.js', format: 'iife', bundle: true, minify: true,
