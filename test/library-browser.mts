@@ -63,7 +63,9 @@ try {
   let releaseBinary!: () => void;
   const pendingBinary = new Promise<void>(resolve => { releaseBinary = resolve; });
   await page.route(modelBinary, async route => { await pendingBinary; await route.continue(); });
-  await page.goto('http://127.0.0.1:' + port + '/viewer/catalog/?model=doll/56-1type/7706/normal&lang=' + lang, { waitUntil: 'domcontentloaded' });
+  const preview = new URL('/viewer/catalog/', 'http://127.0.0.1:' + port);
+  preview.search = new URLSearchParams({ model: 'doll/56-1type/7706/normal', lang, expandedZoom: '150', expandedMaxZoom: '900' }).toString();
+  await page.goto(preview.href, { waitUntil: 'domcontentloaded' });
   const widget = page.locator('#waifu');
   await widget.waitFor({ state: 'attached' });
   assert.equal(await widget.isVisible(), false, 'the temporary square frame should stay hidden');
@@ -73,6 +75,16 @@ try {
   await page.unroute(modelBinary);
   await page.waitForSelector('canvas[data-painted]', { timeout: 45000 });
   await page.waitForFunction(() => document.querySelector('#result').dataset.model?.endsWith('/normal'));
+  await page.locator('#waifu-tool-expand').click({ force: true });
+  const percent = page.locator('.waifu-view-percent input');
+  assert.equal(await percent.inputValue(), '150');
+  await page.getByRole('slider').press('End');
+  assert.equal(await percent.inputValue(), '900');
+  await page.keyboard.press('Escape');
+  await percent.waitFor({ state: 'hidden' });
+  const nextGame = new URL(await page.locator('[data-game="azur-lane"]').getAttribute('href'), preview);
+  assert.equal(nextGame.searchParams.get('expandedMaxZoom'), '900');
+  assert.match(await page.locator('#embed-code').textContent(), /expandedMaxZoom=900/);
   assert.equal(await page.locator('#waifu-tool button').count(), 7);
   assert.equal(await page.locator('#waifu-tips').evaluate(el => getComputedStyle(el).animationName), 'none');
   assert.deepEqual(await page.evaluate(() => sounds), []);

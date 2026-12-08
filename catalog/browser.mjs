@@ -1,6 +1,27 @@
 /*! Live2D API | Generated from src/ | https://github.com/nova1751/live2d-api */
+
+// src/pages/catalog.ts
 import { cdnPreference, loadModelCatalog, loadWidget, selectWidgetModel, setCdnPreference } from "../widget.mjs";
-const gameNames = {
+
+// package.json
+var version = "2.10.0";
+
+// src/distribution.ts
+var repository = "/gh/nova1751/live2d-api";
+var snapshot = repository + "@cdn-b3ac5ae545e2/";
+var runtimeSnapshot = repository + "@widget-" + version + "/";
+var releaseRoots = ["", "@latest", "@" + version, "@v" + version].map((ref) => repository + ref);
+function entryZoom(params2, data) {
+  const initial = data?.expandedZoom ?? params2.get("expandedZoom");
+  const maximum = data?.expandedMaxZoom ?? params2.get("expandedMaxZoom");
+  return {
+    ...initial?.trim() && { expandedZoom: Number(initial) },
+    ...maximum?.trim() && { expandedMaxZoom: Number(maximum) }
+  };
+}
+
+// src/pages/catalog.ts
+var gameNames = {
   "girls-frontline": ["少女前线", "Girls’ Frontline"],
   "azur-lane": ["碧蓝航线", "Azur Lane"],
   "bang-dream": ["BanG Dream!", "BanG Dream!"],
@@ -9,14 +30,22 @@ const gameNames = {
   "warship-girls": ["战舰少女 R", "Warship Girls R"],
   "baoshi-yanwuyu": ["宝石研物语", "Baoshi Yanwuyu"]
 };
-const requestedGame = new URL(location.href).searchParams.get("collection") ?? "";
-const game = Object.prototype.hasOwnProperty.call(gameNames, requestedGame) ? requestedGame : "girls-frontline";
-const catalogUrl = new URL(game === "girls-frontline" ? "./library.json" : "./games/" + game + ".json", import.meta.url);
-const find = (id) => document.getElementById(id);
-const locale = new URL(location.href).searchParams.get("lang") === "en" ? "en" : "zh-CN";
-const english = locale === "en";
-const t = (zh, en) => english ? en : zh;
-const language = find("language");
+var params = new URL(location.href).searchParams;
+var zoom = entryZoom(params);
+function withZoom(url) {
+  for (const [key, value] of Object.entries(zoom)) {
+    if (Number.isFinite(value)) url.searchParams.set(key, String(value));
+  }
+  return url.href;
+}
+var requestedGame = params.get("collection") ?? "";
+var game = Object.prototype.hasOwnProperty.call(gameNames, requestedGame) ? requestedGame : "girls-frontline";
+var catalogUrl = new URL(game === "girls-frontline" ? "./library.json" : "./games/" + game + ".json", import.meta.url);
+var find = (id) => document.getElementById(id);
+var locale = params.get("lang") === "en" ? "en" : "zh-CN";
+var english = locale === "en";
+var t = (zh, en) => english ? en : zh;
+var language = find("language");
 function updateLanguageLink() {
   const target = new URL(location.href);
   target.searchParams.set("lang", english ? "zh-CN" : "en");
@@ -27,6 +56,7 @@ addEventListener("pageswap", (event) => {
   if (scrollY > 0) event.viewTransition?.skipTransition();
 });
 for (const link of Array.from(document.querySelectorAll("[data-game]"))) {
+  link.href = withZoom(new URL(link.href));
   const warm = () => {
     const name = link.dataset.game;
     if (name === game) return;
@@ -39,17 +69,17 @@ for (const link of Array.from(document.querySelectorAll("[data-game]"))) {
   link.addEventListener("focus", warm, { once: true });
   link.addEventListener("touchstart", warm, { once: true, passive: true });
 }
-const search = find("search");
-const category = find("category");
-const variant = find("variant");
-const cards = find("cards");
-const result = find("result");
-const notice = find("notice");
-const poster = find("poster");
-const more = find("more");
-const host = find("model-host");
-const categories = english ? { fairy: "Fairy", doll: "T-Doll", adjutant: "Adjutant", npc: "NPC", squad: "Squad", background: "Background" } : { fairy: "妖精", doll: "人形", adjutant: "副官", npc: "其他人物", squad: "小队", background: "背景" };
-const names = english ? {
+var search = find("search");
+var category = find("category");
+var variant = find("variant");
+var cards = find("cards");
+var result = find("result");
+var notice = find("notice");
+var poster = find("poster");
+var more = find("more");
+var host = find("model-host");
+var categories = english ? { fairy: "Fairy", doll: "T-Doll", adjutant: "Adjutant", npc: "NPC", squad: "Squad", background: "Background" } : { fairy: "妖精", doll: "人形", adjutant: "副官", npc: "其他人物", squad: "小队", background: "背景" };
+var names = english ? {
   air_attack: "Airstrike Fairy",
   airborne: "Parachute Fairy",
   armor: "Armor Fairy",
@@ -78,12 +108,12 @@ const names = english ? {
   gelina: "格琳娜",
   william: "威廉"
 };
-const versions = english ? { base: "Original", mod: "Neural upgrade", archive: "Archive", "archive-alt": "Archive (alternate)", "archive-christmas": "Christmas archive" } : { base: "原版", mod: "心智升级", archive: "旧档", "archive-alt": "旧档·另一造型", "archive-christmas": "圣诞旧档" };
-const tiers = english ? { "1": "Tier 1", "2": "Tier 2", "3": "Tier 3" } : { "1": "一阶", "2": "二阶", "3": "三阶" };
-const states = english ? { normal: "Standard", destroy: "Damaged" } : { normal: "标准", destroy: "战损" };
+var versions = english ? { base: "Original", mod: "Neural upgrade", archive: "Archive", "archive-alt": "Archive (alternate)", "archive-christmas": "Christmas archive" } : { base: "原版", mod: "心智升级", archive: "旧档", "archive-alt": "旧档·另一造型", "archive-christmas": "圣诞旧档" };
+var tiers = english ? { "1": "Tier 1", "2": "Tier 2", "3": "Tier 3" } : { "1": "一阶", "2": "二阶", "3": "三阶" };
+var states = english ? { normal: "Standard", destroy: "Damaged" } : { normal: "标准", destroy: "战损" };
 Object.assign(categories, { ship: t("舰船", "Ships"), character: t("角色", "Characters"), hhw: "Hello, Happy World!", afterglow: "Afterglow", avemujica: "Ave Mujica", morfonica: "Morfonica", mygo: "MyGO!!!!!", pastelpalettes: "Pastel＊Palettes", poppinparty: "Poppin’Party", ras: "RAISE A SUILEN", roselia: "Roselia" });
-const gflPortrait = (id) => "./portraits/" + encodeURIComponent(id.split("/").join("--")) + ".webp";
-const mirror = "https://cdn.jsdmirror.com/gh/";
+var gflPortrait = (id) => "./portraits/" + encodeURIComponent(id.split("/").join("--")) + ".webp";
+var mirror = "https://cdn.jsdmirror.com/gh/";
 function portraitFallback(image) {
   image.addEventListener("error", () => {
     if (image.src.startsWith(mirror)) image.src = "https://cdn.jsdelivr.net/gh/" + image.src.slice(mirror.length);
@@ -98,10 +128,10 @@ async function copyText(text, done) {
     notice.textContent = text;
   }
 }
-const themeKey = "live2d-gallery-theme";
-const prefersDark = matchMedia("(prefers-color-scheme: dark)");
-const themeButton = find("theme");
-const themeColors = { light: "#f4f6f2", dark: "#0d1412" };
+var themeKey = "live2d-gallery-theme";
+var prefersDark = matchMedia("(prefers-color-scheme: dark)");
+var themeButton = find("theme");
+var themeColors = { light: "#f4f6f2", dark: "#0d1412" };
 function applyTheme() {
   const root = document.documentElement;
   const chosen = root.dataset.theme;
@@ -126,16 +156,22 @@ themeButton.addEventListener("click", () => {
 });
 prefersDark.addEventListener("change", applyTheme);
 applyTheme();
-const cdnChoice = new URL(location.href).searchParams.get("cdn");
+var cdnChoice = params.get("cdn");
 if (cdnChoice === "mainland" || cdnChoice === "global") setCdnPreference(cdnChoice, false);
-const embedCode = () => '<script type="module" src="' + (cdnPreference() === "mainland" ? "https://cdn.jsdmirror.com" : "https://cdn.jsdelivr.net") + "/gh/nova1751/live2d-api@widget-latest/collections.mjs?collection=" + game + (english ? "&lang=en" : "") + '"><\/script>';
-const showEmbedCode = () => {
+var embedCode = () => {
+  const origin = cdnPreference() === "mainland" ? "https://cdn.jsdmirror.com" : "https://cdn.jsdelivr.net";
+  const url = new URL("/gh/nova1751/live2d-api@widget-latest/collections.mjs", origin);
+  url.searchParams.set("collection", game);
+  if (english) url.searchParams.set("lang", "en");
+  return '<script type="module" src="' + withZoom(url) + '"><\/script>';
+};
+var showEmbedCode = () => {
   find("embed-code").textContent = embedCode();
 };
 showEmbedCode();
 find("embed").addEventListener("toggle", showEmbedCode);
 find("copy-embed").addEventListener("click", () => void copyText(embedCode(), t("接入代码已复制", "Embed code copied.")));
-const attachWidget = () => {
+var attachWidget = () => {
   for (const child of Array.from(document.body.querySelectorAll(":scope > #waifu, :scope > #waifu-toggle"))) {
     (child.id === "waifu-toggle" ? find("stage") : host).append(child);
   }
@@ -214,13 +250,13 @@ try {
     manifest.hidden = false;
     highlight();
   };
-  var highlight2 = highlight, drawCards2 = drawCards, describe2 = describe;
+  highlight2 = highlight, drawCards2 = drawCards, describe2 = describe;
   notice.textContent = t("正在载入图鉴…", "Loading catalog…");
   const library = await loadModelCatalog(catalogUrl, game, locale, cdnPreference() === "mainland" ? "mainland" : void 0);
   notice.textContent = "";
   const portrait = (id) => library.gallery ? library.gallery[id]?.portrait : gflPortrait(id);
   const models = library.ids.map((id) => {
-    const [kind, code, version, state] = id.split("/");
+    const [kind, code, version2, state] = id.split("/");
     const character = kind + "/" + code;
     const entry = library.gallery?.[id];
     if (entry) {
@@ -229,7 +265,7 @@ try {
       return { id, kind, character, name: name2, form: form2, terms: [id, name2, entry.name, form2, entry.outfit, categories[kind]].join(" ").toLowerCase() };
     }
     const name = library.labels[character] || names[code] || code.toUpperCase();
-    const outfit = library.labels[character + "/" + version]?.replace(name + "-", "") || (kind === "fairy" ? tiers : versions)[version] || version;
+    const outfit = library.labels[character + "/" + version2]?.replace(name + "-", "") || (kind === "fairy" ? tiers : versions)[version2] || version2;
     const form = [outfit, states[state]].filter(Boolean).join(" · ");
     return { id, kind, character, name, form, terms: [id, name, form, categories[kind]].join(" ").toLowerCase() };
   });
@@ -255,7 +291,7 @@ try {
     return chip;
   };
   find("totals").replaceChildren(stat(groups.size, t("个图鉴条目", groups.size === 1 ? "entry" : "entries")), stat(models.length, t("个造型", models.length === 1 ? "form" : "forms")));
-  const requested = new URL(location.href).searchParams.get("model");
+  const requested = params.get("model");
   const initial = byId.get(library.visibleId(requested ?? "")) ?? models[0];
   const batchTarget = 24;
   const gridColumns = () => getComputedStyle(cards).gridTemplateColumns.trim().split(/\s+/).length;
@@ -353,7 +389,7 @@ try {
     });
   }
   drawCards();
-  await loadWidget({ catalog: library, modelId: initial.id, coreUrl: document.documentElement.dataset.coreUrl });
+  await loadWidget({ catalog: library, modelId: initial.id, coreUrl: document.documentElement.dataset.coreUrl, ...zoom });
   attachWidget();
   ready = true;
   variant.disabled = false;
@@ -361,3 +397,6 @@ try {
 } catch (error) {
   notice.textContent = t("图鉴载入失败。", "Could not load the gallery. ") + (error instanceof Error ? error.message : String(error));
 }
+var highlight2;
+var drawCards2;
+var describe2;
