@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "node scripts/vercel-static.mts",
+  "buildCommand": "node scripts/vercel-static.mts --pages-link",
   "outputDirectory": "public",
   "headers": [
     {
@@ -16,6 +16,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/catalog/games/nine.json",
+      "destination": "https://nova1751.github.io/live2d-api/catalog/games/nine.json",
+      "permanent": false
+    },
+    {
+      "source": "/catalog/games/nine/:path*",
+      "destination": "https://nova1751.github.io/live2d-api/catalog/games/nine/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/catalog/games/portraits/nine-:portrait",
+      "destination": "https://nova1751.github.io/live2d-api/catalog/games/portraits/nine-:portrait",
+      "permanent": false
+    },
     {
       "source": "/model/:path*",
       "destination": "https://cdn.jsdmirror.com/gh/nova1751/live2d-api@89053b85a3e850952b3b35fc873a2065a3fda8b9/model/:path*",
