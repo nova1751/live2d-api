@@ -4,7 +4,7 @@
 import { cdnPreference, loadModelCatalog, loadWidget, selectWidgetModel, setCdnPreference } from "../widget.mjs";
 
 // package.json
-var version = "2.11.0";
+var version = "2.11.1";
 
 // src/distribution.ts
 var repository = "/gh/nova1751/live2d-api";

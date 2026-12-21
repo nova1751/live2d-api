@@ -46,7 +46,7 @@ export function createRenderer(base: string, legacy?: Render): Render {
 
   // Only the trusted widget base supplies executable code. A model URL may
   // point at a third-party asset host and must never become an import URL.
-  const nineURL = new URL('catalog/games/nine/runtime/adapter.mjs', base);
+  const nineURL = new URL('catalog/games/nine/runtime/adapter.mjs?view=2', base);
   type NineMount = (out: HTMLCanvasElement, model: URL, signal: AbortSignal,
     painted?: (out: HTMLCanvasElement) => void, english?: boolean) => Promise<ModernStage>;
   let nineAttempts = 0;
