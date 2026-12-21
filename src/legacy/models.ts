@@ -133,9 +133,15 @@ export class LegacyModels {
   }
 
   private paint(url: string, start: boolean) {
-    let aspect = 1;
-    const framing = this.options.modelUrl ? createFraming(value => { aspect = value; }) : undefined;
-    const present = framing && this.transition.begin(() => aspect, true);
+    // Edge already fits a full body into its viewport. Cubism framing would
+    // expand its stage into the surrounding overscan and crop the feet.
+    const edge = this.options.modelUrl && new URL(url, document.baseURI).pathname.endsWith('.edge.json');
+    let aspect = edge ? 0.64 : 1;
+    const framing = this.options.modelUrl && !edge ? createFraming(value => { aspect = value; }) : undefined;
+    const paintedAspect = () => edge
+      ? Number(document.querySelector<HTMLElement>('#live2d + [data-nine-aspect]')?.dataset.nineAspect) || aspect
+      : aspect;
+    const present = this.options.modelUrl ? this.transition.begin(paintedAspect, !!framing) : undefined;
     return window.loadlive2d('live2d', url, { start, locale: this.options.locale, coreUrl: this.options.coreUrl, framing,
       paint: framing && paintSurface, onPaint: () => present?.() });
   }

@@ -5,3 +5,7 @@ catalog/games/band-dream-cn/**/*.mtn -text -diff
 catalog/games/band-dream-cn/** -text
 catalog/games/band-dream-manifests/** -text
 catalog/games/voices/** -text
+# Keep the bytes referenced by the SHA-256 file names unchanged on every platform.
+catalog/games/nine/m/*.edge.json -text
+catalog/games/nine/packs/*.bin binary
+catalog/games/portraits/nine-*.webp binary

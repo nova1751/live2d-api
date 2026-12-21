@@ -105,7 +105,7 @@ await loadWidget({
 
 The package includes the JS runtime, styles, TypeScript declarations and both sets of UI messages. Models, textures, motions and recordings are hosted on GitHub. When a bundler relocates the entry, the runtime loads its matching GitHub CDN release. Set `baseUrl` to the mainland runtime directory or to your own deployed copy. For a CDN-only module integration, import the same functions from `widget.mjs` next to the shortcut.
 
-The gallery indexes seven collections. Some assets live in tagged snapshots of this repository, while others come from pinned upstream commits. With the mainland shortcut, the built-in catalogs resolve models, textures, motions, recordings and file overrides through `cdn.jsdmirror.com`. Set `coreUrl` separately to host Cubism Core for modern models.
+The shared CDN hosts seven collections. Some assets live in tagged snapshots of this repository, while others come from pinned upstream commits. With the mainland shortcut, the built-in catalogs resolve models, textures, motions, recordings and file overrides through `cdn.jsdmirror.com`. Set `coreUrl` separately to host Cubism Core for modern models.
 
 ## Bring your own catalog
 
@@ -168,8 +168,13 @@ Some exports leave touch areas out of the model file or name them differently fr
 | Iron Saga | 5 | 4 characters; Matilda and Slokai (JP & CN) use voiced manifests, while the other pilots keep their motions |
 | Warship Girls R | 3 | Individual outfits, motions, and embedded Chinese interaction lines for Missouri, Ōyodo, and Lexington (CV-16) |
 | Baoshi Yanwuyu | 16 | 6 characters merged across both games (including Elizabeth form 8), preserving motions and audio |
+| [9-nine-](https://nova1751.github.io/live2d-api/catalog/?collection=nine&lang=en) | 73 | 12 characters with selectable outfits and poses, gaze tracking, expressions and fullscreen viewing |
 
-In total, the built-in gallery indexes **4,259 selectable forms** across 376 characters and entries. On a deployment of the full static site, use the same widget module for all seven games. Use absolute deployment URLs when embedding from another origin.
+The gallery indexes **4,332 selectable forms** across 388 characters and entries. The `collection=all` shortcut rotates the seven shared collections.
+
+[Preview 9-nine-](https://nova1751.github.io/live2d-api/catalog/?collection=nine&lang=en) or copy the embed code from its gallery. This collection uses a dedicated web renderer and requires HTTPS or localhost. The browser fetches encrypted packs on demand from the gallery site. These models stay out of npm and the shared CDN snapshots. Public playback gives browsers the material to decrypt each pack, so visitors can still extract runtime content.
+
+On a full static site, use the same widget module for each game. Use absolute deployment URLs when embedding from another origin.
 
 ```js
 import { loadWidget } from '/widget.mjs';
@@ -226,7 +231,7 @@ The shortcut displays the widget on viewports at least 768 CSS pixels wide. A fi
 
 The public catalogs pin their model sources and serve large asset collections in smaller CDN packs. The mainland entry routes assets through `cdn.jsdmirror.com`, and the overseas entry prefers jsDelivr. An npm update ships the player. For independent control over caching and storage capacity, deploy the archived assets and catalogs to your own object storage and CDN, then point `catalogUrl` at the deployed catalog.
 
-To archive all seven collections, run `node scripts/archive-collections.mts ../model-cache --bundle ../models.bundle` in this repository. The printed Git ref includes the player, model files, textures, motions, cataloged recordings, subtitles and repairs. Run `node scripts/check-model-archive.mts <ref>` to verify the files and `node scripts/preview-model-archive.mts <ref>` to browse them. Pass `--core <licensed Core file>` to the preview command for offline Cubism 3–5 rendering. Public CDN URLs keep their existing configuration. To restore, inspect the bundle with `git bundle list-heads ../models.bundle`, then run `git fetch ../models.bundle <ref>:<ref>` in the player repository.
+To archive the seven shared collections, run `node scripts/archive-collections.mts ../model-cache --bundle ../models.bundle` in this repository. The printed Git ref includes the player, model files, textures, motions, cataloged recordings, subtitles and repairs. Run `node scripts/check-model-archive.mts <ref>` to verify the files and `node scripts/preview-model-archive.mts <ref>` to browse them. Pass `--core <licensed Core file>` to the preview command for offline Cubism 3–5 rendering. Public CDN URLs keep their existing configuration. To restore, inspect the bundle with `git bundle list-heads ../models.bundle`, then run `git fetch ../models.bundle <ref>:<ref>` in the player repository.
 
 The Girls’ Frontline gallery lists 443 selectable forms across 129 entries from the audited public collections. It includes fairies, dolls, adjutants, squads and backgrounds. Standard and damaged variants have distinct IDs. Seven older IDs resolve to matching outfits. These counts describe the indexed sources. [Model catalog](https://github.com/nova1751/live2d-api/blob/main/catalog/library.json) · [Source audit](https://github.com/nova1751/live2d-api/blob/main/docs/model-library.zh-CN.md)
 

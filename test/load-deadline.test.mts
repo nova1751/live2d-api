@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadDeadline, shareLoadClock, trackResponse } from '../src/runtime/request.ts';
+import { beginFirstPaint, loadDeadline, shareLoadClock, trackResponse } from '../src/runtime/request.ts';
 
 test('only bytes from the active load extend its deadline, up to three minutes', async t => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
@@ -27,5 +27,28 @@ test('only bytes from the active load extend its deadline, up to three minutes',
     cancelActive();
     cancelStalled();
     await reader.cancel();
+  }
+});
+
+test('cold rendering gets one bounded paint phase without extending network requests', t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const load = new AbortController(), renderer = new AbortController(), network = new AbortController();
+  const cleanup = loadDeadline(load.signal, () => load.abort());
+  const stalled = loadDeadline(network.signal, () => network.abort());
+  try {
+    shareLoadClock(renderer.signal, load.signal);
+    t.mock.timers.tick(10_000);
+    beginFirstPaint(renderer.signal);
+    t.mock.timers.tick(18_000);
+    assert.equal(load.signal.aborted, false);
+    assert.equal(network.signal.aborted, true);
+    beginFirstPaint(renderer.signal);
+    t.mock.timers.tick(26_999);
+    assert.equal(load.signal.aborted, false);
+    t.mock.timers.tick(1);
+    assert.equal(load.signal.aborted, true);
+  } finally {
+    cleanup();
+    stalled();
   }
 });

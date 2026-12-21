@@ -66,7 +66,7 @@ async function mount(base: string, options: WidgetOptions, mode: WidgetMode, pos
   try {
     const [, , initWidget] = await Promise.all([
       appendResource(style, style.href),
-      catalogUrl || modelUrl && isModern(new URL(modelUrl, document.baseURI))
+      catalogUrl || modelUrl && (isModern(new URL(modelUrl, document.baseURI)) || new URL(modelUrl, document.baseURI).pathname.endsWith('.edge.json'))
         ? (window.loadlive2d = createRenderer(base))
         : loadScript(base + 'live2d.min.js', 'loadlive2d'),
       loadScript(base + `jsdelivr/${mode}/waifu-tips.js`, 'initWidget', base + 'asteroids.js'),
@@ -102,7 +102,7 @@ export async function loadWidget({ mode = 'sequential', position = 'left', baseU
     collection = catalog.collection;
     locale = catalog.locale;
   }
-  if (collection !== undefined && collection !== 'all' && !collections.includes(collection)) throw new TypeError('Unknown Live2D collection: ' + collection);
+  if (collection !== undefined && collection !== 'all' && collection !== 'nine' && !collections.includes(collection)) throw new TypeError('Unknown Live2D collection: ' + collection);
   if (collection === 'all' && (modelUrl || modelBaseUrl)) throw new TypeError('Choose a collection or an explicit model source');
   if (locale && locale !== 'en' && locale !== 'zh-CN') throw new TypeError('Unsupported widget locale');
   if (!['random', 'sequential'].includes(mode)) throw new TypeError('Invalid Live2D mode');
@@ -112,15 +112,21 @@ export async function loadWidget({ mode = 'sequential', position = 'left', baseU
   if (page[mounting]) return page[mounting];
   if (document.getElementById('waifu-toggle')) return;
 
-  const base = baseUrl === undefined
+  let base = baseUrl === undefined
     ? runtimeDirectory(import.meta.url)
     : new URL(baseUrl, document.baseURI);
   if (!base.pathname.endsWith('/')) base.pathname += '/';
   base.search = '';
   base.hash = '';
   useRuntimeSnapshot(base);
+  // The shared widget and npm packages have no Nine data or adapter. The
+  // Pages collection stays self-contained, including on a self-hosted copy.
+  if (collection === 'nine' && defaultLibraryUrl(base)) {
+    base = new URL('https://nova1751.github.io/live2d-api/');
+  }
   if (!catalogUrl && !modelUrl && !modelBaseUrl) {
-    catalogUrl = collection ? collectionCatalogUrl(githubLibrary(base), collection) : defaultLibraryUrl(base);
+    catalogUrl = collection === 'nine' ? new URL('catalog/games/nine.json', base)
+      : collection ? collectionCatalogUrl(githubLibrary(base), collection) : defaultLibraryUrl(base);
   }
   if (modelId && !catalogUrl) throw new TypeError('modelId requires a catalog');
   page[mounting] = mount(base.href, { modelUrl, coreUrl, modelBaseUrl, catalogUrl, catalog, modelId, collection, switchBy, locale, expandedZoom, expandedMaxZoom }, mode, position).catch(error => {

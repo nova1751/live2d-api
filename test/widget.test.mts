@@ -332,3 +332,32 @@ test('the gallery and widget can share one catalog request and parsed index', as
   assert.deepEqual(renders, [base + 'demo/index.json']);
   assert.equal(requests.filter(request => String(request) === url).length, 1);
 });
+
+test('Nine embeds resolve to the gallery on Pages or to the caller’s complete static site', async t => {
+  const published = 'https://nova1751.github.io/live2d-api/';
+  t.after(() => { delete globalThis.document; delete globalThis.window; });
+  for (const [input, expected] of [
+    [base, base],
+    ['https://cdn.jsdelivr.net/gh/nova1751/live2d-api@widget-' + version + '/', published],
+    ['https://cdn.jsdmirror.com/npm/live2dapi-noa@' + version + '/', published],
+  ]) {
+    const { context, document, requests, renders } = browser();
+    globalThis.document = document;
+    globalThis.window = context;
+    const original = context.fetch;
+    context.fetch = async url => {
+      if (!String(url).endsWith('/catalog/games/nine.json')) return original(url);
+      requests.push(String(url));
+      // A tiny legacy manifest lets the mock renderer observe URL resolution without a GPU.
+      return { ok: true, json: async () => ({
+        schemaVersion: 1, sources: { actor: { baseUrl: './nine/' } },
+        models: { demo: [{ source: 'actor', manifest: 'demo/index.json' }] },
+      }) };
+    };
+    const { loadWidget } = await import('../widget.mjs?nine-test=' + encodeURIComponent(input));
+    await loadWidget({ baseUrl: input, collection: 'nine', modelId: 'demo' });
+    await settled();
+    assert.ok(requests.includes(expected + 'catalog/games/nine.json'));
+    assert.deepEqual(renders, [expected + 'catalog/games/nine/demo/index.json']);
+  }
+});

@@ -80,6 +80,10 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
   let percent = 100;
   let exact = percent;
   let pan: Point = { x: 0, y: 0 };
+  // Sliders and keyboard zoom have no pointer anchor. Start with the
+  // full portrait, then keep the head below the controls. A drag or
+  // explicit zoom point hands framing back to the user until Fit.
+  let autoFrame = true;
   const subject = () => widget!.querySelector<HTMLElement>('.waifu-viewport') ?? widget!;
 
   function writePan() {
@@ -87,10 +91,24 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
     content.style.setProperty('--view-pan-y', pan.y + 'px');
   }
   /** Apply `next`, kept within reach, then place the drawn surface and the caption. */
-  function moveTo(next: Point) {
+  function moveTo(next: Point, manual = true) {
+    if (manual) autoFrame = false;
+    const view = viewport.getBoundingClientRect();
+    const aspect = Number(widget!.querySelector<HTMLElement>('[data-nine-aspect]')?.dataset.nineAspect);
+    const portrait = aspect > 0 && aspect < 1;
+    const inset = portrait ? Math.min(view.height / 3, Math.max(0, controls.getBoundingClientRect().bottom + 8 - view.top)) : 0;
+    if (aspect && autoFrame) {
+      const box = subject().getBoundingClientRect();
+      const top = box.top - pan.y;
+      const crown = view.top + inset - box.height * 0.03;
+      const eyes = view.top + (view.height + inset) / 2 - box.height * 0.15;
+      next = { x: 0, y: portrait && exact > 100 ? Math.max(0, Math.min(crown, eyes) - top) : 0 };
+    }
     pan = next;
     writePan();
-    const limited = clampPan(pan, subject().getBoundingClientRect(), viewport.getBoundingClientRect());
+    const limited = clampPan(pan, subject().getBoundingClientRect(), inset ? {
+      left: view.left, top: view.top + inset, width: view.width, height: view.height - inset,
+    } : view);
     if (limited.x !== pan.x || limited.y !== pan.y) {
       pan = limited;
       writePan();
@@ -156,6 +174,14 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
         else if (centerY > maxCenterY) toolY = maxCenterY - centerY;
       }
     }
+    // On compact displays the toolbar sits below the full figure. Keep
+    // that row within the screen when the legs or the torso are panned out.
+    if (tool && (view.width <= 540 || view.height <= 360) && widget!.querySelector('[data-nine-aspect]')) {
+      const left = box.left + (box.width - tool.offsetWidth) / 2;
+      const x = Math.max(view.left + 6, Math.min(view.right - tool.offsetWidth - 6, left));
+      const y = Math.max(controlsBottom + 6, Math.min(view.bottom - tool.offsetHeight - 8, box.bottom + 4));
+      tool.style.translate = 'calc(-50% + ' + (x - left) + 'px) ' + (y - box.bottom - 4) + 'px';
+    } else if (tool) tool.style.removeProperty('translate');
     widget!.style.setProperty('--view-tool-x', toolX + 'px');
     widget!.style.setProperty('--view-tool-y', toolY + 'px');
   }
@@ -175,10 +201,11 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
     slider.setAttribute('aria-valuetext', percent + '%');
     viewport.toggleAttribute('data-zoomed', percent > 100);
     content.style.setProperty('--view-scale', String(exact / 100));
-    moveTo(anchoredPan(pan, before, subject().getBoundingClientRect(), point));
+    moveTo(anchoredPan(pan, before, subject().getBoundingClientRect(), point), !!anchor);
   }
   /** Back to the fitted, centered view. */
   function reset() {
+    autoFrame = true;
     pan = { x: 0, y: 0 };
     writePan();
     setZoom(100);
@@ -406,10 +433,14 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
     if (size.width && size.height && view.width && view.height)
       pan = { x: pan.x * view.width / size.width, y: pan.y * view.height / size.height };
     size = { width: view.width, height: view.height };
-    moveTo(pan);
+    moveTo(pan, false);
   });
   // A model switched in the view may be framed differently.
-  const reframed = () => { placed = ''; place(); };
+  const reframed = () => {
+    placed = '';
+    if (widget!.querySelector('[data-nine-aspect]')) moveTo(pan, false);
+    else place();
+  };
   window.addEventListener('live2d:framed', reframed);
 
   stage.append(controls, viewport);
@@ -420,11 +451,18 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
   let keyboardClose = false;
   dialog.addEventListener('cancel', () => { keyboardClose = true; });
   close.addEventListener('click', event => { keyboardClose = event.detail === 0; }, true);
+  const moveBefore = (Element.prototype as Element & {
+    moveBefore?: (node:Node, anchor:Node|null)=>void
+  }).moveBefore;
   dialog.addEventListener('close', () => {
     stopGlide();
     resized.disconnect();
+    tool?.style.removeProperty('translate');
     window.removeEventListener('live2d:framed', reframed);
-    marker.replaceWith(widget);
+    if (moveBefore && marker.parentElement && widget.querySelector('iframe')) {
+      moveBefore.call(marker.parentElement, widget, marker);
+      marker.remove();
+    } else marker.replaceWith(widget);
     // Back in the small widget, with its own margin.
     overridePaintSurface(undefined);
     dialog.remove();
@@ -439,7 +477,9 @@ export function expandModel(initialZoom = 100, requestedMax = 600) {
     trigger?.focus({ preventScroll: true });
   }, { once: true });
   dialog.showModal();
-  content.append(widget);
+  // Preserve the Edge frame and its WebGL state while moving into the dialog.
+  if (moveBefore && widget.querySelector('iframe')) moveBefore.call(content, widget, null);
+  else content.append(widget);
   writePan();
   // Place the surface before the first expanded frame instead of moving it a moment later.
   setZoom(initialZoom);

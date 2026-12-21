@@ -6,7 +6,8 @@ const loadLimit = 180000;
 // A model load crosses independently bundled renderers. Carry its clock on that load's
 // signal so activity elsewhere on the embedding page cannot keep a stalled model alive.
 const clockKey = Symbol.for('live2d.loadClock');
-type LoadSignal = AbortSignal & { [clockKey]?: { last: number } };
+type LoadClock = { last: number; firstPaintBy?: number };
+type LoadSignal = AbortSignal & { [clockKey]?: LoadClock };
 export function loadClock(signal?: LoadSignal) { return signal?.[clockKey]; }
 export function shareLoadClock(child: LoadSignal, parent?: LoadSignal) {
   const clock = loadClock(parent);
@@ -14,12 +15,22 @@ export function shareLoadClock(child: LoadSignal, parent?: LoadSignal) {
   else delete child[clockKey];
 }
 
+/**
+ * Once all model bytes and the isolated document are available, a cold
+ * WebGL program can take longer than a stalled network request. Bound
+ * this phase separately and never extend it on a second frame load.
+ */
+export function beginFirstPaint(signal: LoadSignal) {
+  const clock = loadClock(signal);
+  if (clock && !signal.aborted) clock.firstPaintBy ??= Date.now() + 45_000;
+}
+
 export function loadDeadline(signal: LoadSignal, expire: () => void) {
   const started = Date.now();
-  const clock = signal[clockKey] = { last: started };
+  const clock: LoadClock = signal[clockKey] = { last: started };
   let timer = setTimeout(check, loadTimeout);
   function check() {
-    const left = Math.min(clock.last + loadTimeout, started + loadLimit) - Date.now();
+    const left = Math.min(clock.firstPaintBy ?? clock.last + loadTimeout, started + loadLimit) - Date.now();
     if (left <= 0) expire();
     else timer = setTimeout(check, left);
   }

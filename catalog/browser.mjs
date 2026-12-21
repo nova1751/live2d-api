@@ -4,7 +4,7 @@
 import { cdnPreference, loadModelCatalog, loadWidget, selectWidgetModel, setCdnPreference } from "../widget.mjs";
 
 // package.json
-var version = "2.10.0";
+var version = "2.11.0";
 
 // src/distribution.ts
 var repository = "/gh/nova1751/live2d-api";
@@ -22,6 +22,7 @@ function entryZoom(params2, data) {
 
 // src/pages/catalog.ts
 var gameNames = {
+  nine: ["9-nine-", "9-nine-"],
   "girls-frontline": ["少女前线", "Girls’ Frontline"],
   "azur-lane": ["碧蓝航线", "Azur Lane"],
   "bang-dream": ["BanG Dream!", "BanG Dream!"],
@@ -160,7 +161,7 @@ var cdnChoice = params.get("cdn");
 if (cdnChoice === "mainland" || cdnChoice === "global") setCdnPreference(cdnChoice, false);
 var embedCode = () => {
   const origin = cdnPreference() === "mainland" ? "https://cdn.jsdmirror.com" : "https://cdn.jsdelivr.net";
-  const url = new URL("/gh/nova1751/live2d-api@widget-latest/collections.mjs", origin);
+  const url = game === "nine" ? new URL("../collections.mjs", import.meta.url) : new URL("/gh/nova1751/live2d-api@widget-latest/collections.mjs", origin);
   url.searchParams.set("collection", game);
   if (english) url.searchParams.set("lang", "en");
   return '<script type="module" src="' + withZoom(url) + '"><\/script>';
@@ -211,9 +212,11 @@ try {
       button.disabled = !ready;
       const art = document.createElement("span");
       art.className = "art" + (["background", "squad"].includes(row.kind) ? " wide" : "");
+      if (game === "nine") art.classList.add("nine");
       const image = document.createElement("img");
       image.alt = "";
-      image.width = image.height = 240;
+      image.width = game === "nine" ? 536 : 240;
+      image.height = game === "nine" ? 400 : 240;
       image.loading = "lazy";
       image.decoding = "async";
       portraitFallback(image);
@@ -246,8 +249,8 @@ try {
     variant.replaceChildren(...groups.get(row.character).map((item) => new Option(item.form, item.id)));
     variant.value = row.id;
     const manifest = find("manifest");
-    manifest.href = library.resolve(row.id).modelUrl;
-    manifest.hidden = false;
+    manifest.hidden = game === "nine";
+    if (!manifest.hidden) manifest.href = library.resolve(row.id).modelUrl;
     highlight();
   };
   highlight2 = highlight, drawCards2 = drawCards, describe2 = describe;
@@ -269,7 +272,8 @@ try {
     const form = [outfit, states[state]].filter(Boolean).join(" · ");
     return { id, kind, character, name, form, terms: [id, name, form, categories[kind]].join(" ").toLowerCase() };
   });
-  if (library.gallery) models.sort((a, b) => a.name.localeCompare(b.name, locale) || (library.gallery[a.id].date ?? Infinity) - (library.gallery[b.id].date ?? Infinity) || a.id.localeCompare(b.id, "en", { numeric: true }));
+  if (game === "nine") models.sort((a, b) => a.name.localeCompare(b.name, locale));
+  else if (library.gallery) models.sort((a, b) => a.name.localeCompare(b.name, locale) || (library.gallery[a.id].date ?? Infinity) - (library.gallery[b.id].date ?? Infinity) || a.id.localeCompare(b.id, "en", { numeric: true }));
   const byId = new Map(models.map((model) => [model.id, model]));
   const groups = /* @__PURE__ */ new Map();
   for (const model of models) {
@@ -303,15 +307,20 @@ try {
     if (game === "girls-frontline") return;
     const clips = event.detail;
     motion.replaceChildren(...clips.map(({ group, index, voiced }) => new Option(
-      group + " · " + (index + 1) + (voiced ? t(" · 原声", " · voiced") : ""),
+      game === "nine" ? group : group + " · " + (index + 1) + (voiced ? t(" · 原声", " · voiced") : ""),
       JSON.stringify([group, index])
     )));
     find("audition").hidden = !clips.length;
   });
   find("play-motion").addEventListener("click", () => {
-    if (motion.value) {
-      const [group, index] = JSON.parse(motion.value);
-      window.loadlive2d.playMotion?.(group, index);
+    if (!motion.value) return;
+    const [group, index] = JSON.parse(motion.value);
+    if (window.loadlive2d.playMotion?.(group, index) && game === "nine") {
+      const url = new URL(location.href);
+      if (index < 2 || index >= motion.options.length - 1 && /切换|Toggle/.test(group)) url.searchParams.delete("expression");
+      else url.searchParams.set("expression", group);
+      history.replaceState(null, "", url);
+      updateLanguageLink();
     }
   });
   async function select(id) {
@@ -355,6 +364,18 @@ try {
     cards.querySelectorAll("button")[previous]?.focus({ preventScroll: true });
   });
   find("share").addEventListener("click", () => void copyText(location.href, t("预览链接已复制", "Preview link copied.")));
+  const skinBase = (id) => id.replace(/^(character\/miyako\/(?:uniform|hoodie|maid))-(hairpin|glasses)\//, "$1/");
+  let activeFace;
+  window.addEventListener("nine:expression", (event) => {
+    const face = event.detail;
+    if (game !== "nine" || result.dataset.model !== face.id) return;
+    activeFace = face;
+    const url = new URL(location.href);
+    if (face.name) url.searchParams.set("expression", face.name);
+    else url.searchParams.delete("expression");
+    history.replaceState(null, "", url);
+    updateLanguageLink();
+  });
   window.addEventListener("live2d:model", (event) => {
     const id = event.detail;
     const row = byId.get(library.visibleId(id));
@@ -369,6 +390,21 @@ try {
     }
     result.dataset.model = id;
     const url = new URL(location.href);
+    if (game === "nine") {
+      const previous = url.searchParams.get("model") || "";
+      const paired = previous !== id && skinBase(previous) === skinBase(id);
+      const expression = url.searchParams.get("expression");
+      const auto = paired && activeFace?.id === previous && activeFace.expression === -1;
+      activeFace = void 0;
+      if (auto || expression && (paired || previous === id)) {
+        const option = auto ? motion.options[1] : Array.from(motion.options).find((item) => item.text === expression);
+        if (option) {
+          motion.value = option.value;
+          const [group, index] = JSON.parse(option.value);
+          window.loadlive2d.playMotion?.(group, index);
+        }
+      } else url.searchParams.delete("expression");
+    }
     url.searchParams.set("model", id);
     history.replaceState(null, "", url);
     updateLanguageLink();
@@ -381,7 +417,7 @@ try {
   }).observe(cards);
   describe(initial);
   const initialPortrait = portrait(initial.id);
-  if (initialPortrait) {
+  if (initialPortrait && game !== "nine") {
     poster.src = initialPortrait;
     poster.decode().catch(() => {
     }).then(() => {

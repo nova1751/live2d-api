@@ -105,7 +105,7 @@ await loadWidget({
 
 npm 包包含 JS 播放器、样式、TypeScript 声明和两套界面文案。模型、贴图、动作和录音托管在 GitHub。项目打包器移动入口文件后，组件会从 GitHub CDN 加载同版本的运行文件；可通过 `baseUrl` 指定国内运行时目录或自托管目录。直接通过 CDN 使用模块 API 时，从快捷入口同目录的 `widget.mjs` 导入相同函数即可。
 
-七个系列共用一套图鉴。部分素材存放在本仓库的标签快照中，其余素材引用上游仓库的固定提交。使用中文图鉴或国内快捷入口时，内置目录中的模型、贴图、动作、录音和修复文件都通过 `cdn.jsdmirror.com` 请求。新版模型使用的 Cubism Core 可通过 `coreUrl` 单独指定。
+共享 CDN 收录七个系列。部分素材存放在本仓库的标签快照中，其余素材引用上游仓库的固定提交。使用中文图鉴或国内快捷入口时，内置目录中的模型、贴图、动作、录音和修复文件都通过 `cdn.jsdmirror.com` 请求。新版模型使用的 Cubism Core 可通过 `coreUrl` 单独指定。
 
 ## 使用自己的模型目录
 
@@ -167,8 +167,13 @@ await loadWidget({ catalogUrl: '/models/catalog.json', modelId: 'haru/original' 
 | 机动战队 | 5 | 4 位角色，玛蒂尔达与斯洛卡伊（日/中双版）按原声清单播放，另外两位保留原动作 |
 | 战舰少女 R | 3 | 密苏里、大淀和列克星敦（CV-16）的独立换装、动作与内嵌中文互动台词 |
 | 宝石研物语 | 16 | 6 位角色，按角色归并两作造型（含伊丽莎白 8 号造型），保留清单指定的动作和音频 |
+| [9-nine-](https://nova1751.github.io/live2d-api/catalog/?collection=nine) | 73 | 12 位角色，按服装和姿势切换，支持视线跟随、点击换表情和全屏查看 |
 
-以上共收录 **4,259 个可选造型**（覆盖 376 位角色与条目）。部署完整静态站后，可从任意网页使用同一模块入口加载指定作品。例如以下文件与网页同源，跨站使用时替换为站点的绝对地址。
+图鉴共收录 **4,332 个可选造型**（覆盖 388 位角色与条目）。其中 `collection=all` 轮换共享 CDN 的七个系列。
+
+《9-nine-》使用独立的网页渲染器。可直接[打开预览](https://nova1751.github.io/live2d-api/catalog/?collection=nine)，或在图鉴中复制嵌入代码。请通过 HTTPS 或 localhost 打开。浏览器按所选造型加载加密分包，npm 包和共享 CDN 快照均不含这些模型。公开预览时浏览器具备解密所需的数据，无法阻止访客提取运行内容。
+
+部署完整静态站后，可从任意网页使用同一模块入口加载指定作品。例如以下文件与网页同源，跨站使用时替换为站点的绝对地址。
 
 ```js
 import { loadWidget } from '/widget.mjs';
@@ -224,7 +229,7 @@ await loadWidget({
 
 公共目录使用固定版本的模型来源，大资源按目录分包发布。国内入口经 `cdn.jsdmirror.com` 访问这些包，海外入口优先使用 jsDelivr。npm 包更新只发布播放器。需要独立控制缓存和容量时，可把归档中的资源与目录一起部署到自己的对象存储和 CDN，再用 `catalogUrl` 指向该目录。
 
-全部七个作品都支持独立归档。在仓库根目录运行 `node scripts/archive-collections.mts ../model-cache --bundle ../models.bundle`，可将播放器、各造型、贴图、动作、已收录的语音、字幕和修复文件保存在自有 Git 快照中。命令会输出本地引用。用 `node scripts/check-model-archive.mts <引用>` 检查文件，再用 `node scripts/preview-model-archive.mts <引用>` 打开图鉴。新版模型可加 `--core <已获授权的 Core 文件>` 断网预览。归档不会自动改变公共 CDN 的地址。恢复文件可使用 `git bundle list-heads ../models.bundle` 查看引用，再在播放器仓库运行 `git fetch ../models.bundle <引用>:<引用>`。
+共享 CDN 的七个作品都支持独立归档。在仓库根目录运行 `node scripts/archive-collections.mts ../model-cache --bundle ../models.bundle`，可将播放器、各造型、贴图、动作、已收录的语音、字幕和修复文件保存在自有 Git 快照中。命令会输出本地引用。用 `node scripts/check-model-archive.mts <引用>` 检查文件，再用 `node scripts/preview-model-archive.mts <引用>` 打开图鉴。新版模型可加 `--core <已获授权的 Core 文件>` 断网预览。归档不会自动改变公共 CDN 的地址。恢复文件可使用 `git bundle list-heads ../models.bundle` 查看引用，再在播放器仓库运行 `git fetch ../models.bundle <引用>:<引用>`。
 
 少女前线分栏收录已核对的公开收藏中 129 个条目、443 个可选形态，包含妖精、人形、副官、小队和背景。标准与战损形态各有独立 ID，7 个旧档 ID 仍指向对应装扮。统计范围和上游缺件记录见核对说明。[模型目录](https://github.com/nova1751/live2d-api/blob/main/catalog/library.json) · [来源与核对记录](https://github.com/nova1751/live2d-api/blob/main/docs/model-library.zh-CN.md)
 

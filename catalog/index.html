@@ -19,7 +19,7 @@
       try { var theme = localStorage.getItem('live2d-gallery-theme'); if (theme === 'light' || theme === 'dark') root.dataset.theme = theme; } catch (e) {}
       // Start the catalog download before the page script asks for it.
       var game = new URLSearchParams(location.search).get('collection');
-      var games = ['azur-lane', 'bang-dream', 'houkai2', 'iron-saga', 'warship-girls', 'baoshi-yanwuyu'];
+      var games = ['azur-lane', 'bang-dream', 'houkai2', 'iron-saga', 'warship-girls', 'baoshi-yanwuyu', 'nine'];
       var link = document.createElement('link');
       link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous';
       link.href = games.indexOf(game) < 0 ? './library.json' : './games/' + game + '.json';
@@ -53,6 +53,7 @@
       <a href="?collection=iron-saga" data-game="iron-saga" data-en="Iron Saga">机动战队</a>
       <a href="?collection=warship-girls" data-game="warship-girls" data-en="Warship Girls R">战舰少女 R</a>
       <a href="?collection=baoshi-yanwuyu" data-game="baoshi-yanwuyu" data-en="Baoshi Yanwuyu">宝石研物语</a>
+      <a href="?collection=nine" data-game="nine">9-nine-</a>
     </nav>
     <div class="intro">
       <div><h1><b data-en="Girls’ Frontline">少女前线</b> <span data-en="Model gallery">模型图鉴</span></h1>

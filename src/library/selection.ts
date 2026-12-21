@@ -77,7 +77,7 @@ export class CatalogModels {
       }
       let id = target ?? selectId(library.ids, library.legacyIds, library.visibleId);
       if (id === undefined && this.options.collection === 'all' && collection) {
-        collection = collections[(collections.indexOf(collection) + 1) % collections.length];
+        collection = collections[(collections.findIndex(item => item === collection) + 1) % collections.length];
         library = await this.open(collection);
         if (revision !== this.sequence) return;
         id = library.ids[0];

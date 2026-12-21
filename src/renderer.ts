@@ -44,6 +44,23 @@ export function createRenderer(base: string, legacy?: Render): Render {
     return modernModule = pending;
   }
 
+  // Only the trusted widget base supplies executable code. A model URL may
+  // point at a third-party asset host and must never become an import URL.
+  const nineURL = new URL('catalog/games/nine/runtime/adapter.mjs', base);
+  type NineMount = (out: HTMLCanvasElement, model: URL, signal: AbortSignal,
+    painted?: (out: HTMLCanvasElement) => void, english?: boolean) => Promise<ModernStage>;
+  let nineAttempts = 0;
+  async function fetchNine(): Promise<NineMount> {
+    const src = new URL(nineURL);
+    if (nineAttempts) src.searchParams.set('retry', String(nineAttempts));
+    try {
+      return (await import(/* webpackIgnore: true */ /* @vite-ignore */ src.href)).mountNine;
+    } catch (error) {
+      nineAttempts++;
+      throw error;
+    }
+  }
+
   const start: Render = (canvas, model, options) => {
     const revision = ++generation;
     controller?.abort();
@@ -51,7 +68,8 @@ export function createRenderer(base: string, legacy?: Render): Render {
     stage = undefined;
     hidden = false;
     const url = new URL(model, document.baseURI);
-    if (!isModern(url)) {
+    const edge = url.pathname.endsWith('.edge.json');
+    if (!edge && !isModern(url)) {
       if (legacy) return legacy(canvas, model, options);
       return fetchLegacy().then(renderer => {
         if (generation !== revision || options?.signal?.aborted) return;
@@ -78,11 +96,13 @@ export function createRenderer(base: string, legacy?: Render): Render {
       present(output);
       finishPaint?.();
     });
-    return fetchModern(signal).then(async module => {
+    return (edge ? fetchNine() : fetchModern(signal)).then(async module => {
       if (signal.aborted) return;
       const output = document.getElementById(canvas);
       if (!(output instanceof HTMLCanvasElement)) throw new Error('Missing Live2D canvas');
-      const result: ModernStage = await module.mountModern(output, url.href, options?.coreUrl, signal, options?.dialogue, options?.framing, onPaint, options?.cues, options?.randomTap, options?.sceneAspect, { hidden: options?.hiddenDrawables, skipped: options?.skippedDrawables }, options?.files, options?.paint, options?.gestures);
+      const result: ModernStage = typeof module === 'function'
+        ? await module(output, url, signal, onPaint, options?.locale === 'en')
+        : await module.mountModern(output, url.href, options?.coreUrl, signal, options?.dialogue, options?.framing, onPaint, options?.cues, options?.randomTap, options?.sceneAspect, { hidden: options?.hiddenDrawables, skipped: options?.skippedDrawables }, options?.files, options?.paint, options?.gestures);
       if (signal.aborted) return;
       stage = result;
       if (hidden) stage.pause();
